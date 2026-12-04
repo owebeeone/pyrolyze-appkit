@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.24", "wheel>=0.43"]
+requires = ["hatchling>=1.27", "wheel>=0.43"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,6 +7,8 @@ name = "pyrolyze-appkit"
 version = "0.0.0+backends.split"
 description = "Native macOS AppKit backend for Pyrolyze using PyObjC"
 readme = "README.md"
+license = "LGPL-2.1-or-later"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "Pyrolyze AppKit contributors" }]
 dependencies = [
@@ -25,7 +27,7 @@ exclude-newer = "1 week"
 packages = ["src/pyrolyze_appkit"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/pyrolyze_appkit", "tests", "dev-docs", "examples", "tools", "README.md", "AGENTS.md"]
+include = ["src/pyrolyze_appkit", "LICENSE", "tests", "dev-docs", "examples", "tools", "README.md", "AGENTS.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
