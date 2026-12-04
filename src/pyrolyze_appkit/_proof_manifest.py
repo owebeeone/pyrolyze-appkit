@@ -1,0 +1,108 @@
+"""Bounded A1 role/signature proposal, not the generated public catalog.
+
+Window is host-owned and excluded from engine admission. Frame changes remount;
+title/value/checked/spacing are mutable. Orientation, button behavior and editing
+configuration belong to the role, not to caller-settable properties. The private
+engine owns ordered stack synchronization and single-child view placement.
+"""
+
+from inspect import Parameter, Signature
+
+from frozendict import frozendict
+from pyrolyze.api import MISSING
+from pyrolyze.backends.model import (
+    AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountPointSpec, PropMode,
+    TypeRef, UiEventSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
+)
+
+
+def proof_specs():
+    frame = UiParamSpec('frame', TypeRef('tuple'), 'MISSING')
+
+    def spec(kind, native, props=(), events=(), children=ChildPolicy.NONE):
+        views = MountPointSpec(
+            'views', TypeRef('AppKit.NSView'),
+            max_children=1 if children is ChildPolicy.SINGLE else None,
+            mutation_policy=MountMutationPolicy.SYNC_PREFERRED,
+        )
+        container = children is not ChildPolicy.NONE
+        frame_prop = UiPropSpec('frame', TypeRef('tuple'), PropMode.CREATE_ONLY_REMOUNT,
+                                constructor_name='frame', affects_identity=True)
+        return UiWidgetSpec(
+            kind, 'AppKit.' + native, frozendict(frame=frame),
+            frozendict((p.name, p) for p in (frame_prop, *props)), frozendict(), children,
+            frozendict((e.name, e) for e in events),
+            frozendict(views=views) if container else frozendict(),
+            'views' if container else None,
+            ('views',) if container else (),
+        )
+
+    def prop(name, setter, getter, annotation='str'):
+        return UiPropSpec(name, TypeRef(annotation), PropMode.CREATE_UPDATE,
+                          setter_kind=AccessorKind.METHOD, setter_name=setter,
+                          getter_kind=AccessorKind.METHOD, getter_name=getter)
+
+    return frozendict({
+        'view': spec('view', 'NSView', children=ChildPolicy.SINGLE),
+        'row': spec('row', 'NSStackView', (prop('spacing', 'setSpacing_', 'spacing', 'float'),),
+                    children=ChildPolicy.ORDERED),
+        'column': spec('column', 'NSStackView', (prop('spacing', 'setSpacing_', 'spacing', 'float'),),
+                       children=ChildPolicy.ORDERED),
+        'button': spec('button', 'NSButton', (prop('title', 'setTitle_', 'title'),),
+                       (UiEventSpec('on_click', 'activate:'),)),
+        'toggle': spec('toggle', 'NSButton', (
+            prop('title', 'setTitle_', 'title'), prop('checked', 'setState_', 'state', 'bool'),
+        ), (UiEventSpec('on_toggle', 'activate:', EventPayloadPolicy.FIRST_ARG),)),
+        'label': spec('label', 'NSTextField', (prop('value', 'setStringValue_', 'stringValue'),)),
+        'text': spec('text', 'NSTextField', (prop('value', 'setStringValue_', 'stringValue'),),
+                     (UiEventSpec('on_edit', 'controlTextDidChange:', EventPayloadPolicy.FIRST_ARG),)),
+    })
+
+
+def proof_window_spec():
+    """Host initializer keyword order is significant to PyObjC construction."""
+    params = (
+        UiParamSpec('contentRect', TypeRef('tuple'), '((0, 0), (320, 160))'),
+        UiParamSpec('styleMask', TypeRef('int'),
+                    'AppKit.NSWindowStyleMaskTitled | AppKit.NSWindowStyleMaskResizable'),
+        UiParamSpec('backing', TypeRef('int'), 'AppKit.NSBackingStoreBuffered'),
+        UiParamSpec('defer', TypeRef('bool'), 'False'),
+    )
+    title = UiPropSpec('title', TypeRef('str'), PropMode.CREATE_ONLY,
+                       setter_kind=AccessorKind.METHOD, setter_name='setTitle_',
+                       getter_kind=AccessorKind.METHOD, getter_name='title')
+    content = MountPointSpec('content', TypeRef('AppKit.NSView'), min_children=1,
+                             max_children=1, apply_method_name='setContentView_')
+    return UiWidgetSpec(
+        'window', 'AppKit.NSWindow', frozendict((p.name, p) for p in params),
+        frozendict(title=title), frozendict(), ChildPolicy.SINGLE,
+        mount_points=frozendict(content=content), default_child_mount_point_name='content',
+        default_attach_mount_point_names=('content',),
+    )
+
+
+def proof_signatures():
+    """Private author proposal; window is a host option, never a reactive call.
+
+    MISSING retains the native/effective value. None explicitly clears a handler.
+    Toggle state and payload are strictly two-state bools, not AppKit integers.
+    """
+    handlers = {
+        'on_click': 'PyrolyzeHandler[[], None]',
+        'on_toggle': 'PyrolyzeHandler[[bool], None]',
+        'on_edit': 'PyrolyzeHandler[[str], None]',
+    }
+    signatures = {}
+    for kind, spec in proof_specs().items():
+        params = [Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,
+                            annotation=prop.annotation.expr + ' | MissingType')
+                  for name, prop in spec.props.items()]
+        params.extend(Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,
+                                annotation=handlers[name] + ' | None | MissingType')
+                      for name in spec.events)
+        signatures[kind] = Signature(params)
+    signatures['window'] = Signature((
+        Parameter('content_rect', Parameter.KEYWORD_ONLY, default=((0, 0), (320, 160)), annotation=tuple),
+        Parameter('title', Parameter.KEYWORD_ONLY, default='', annotation=str),
+    ))
+    return frozendict(signatures)

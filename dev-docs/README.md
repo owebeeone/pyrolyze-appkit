@@ -1,0 +1,18 @@
+# Developer Documentation
+
+Status: pure-Python scaffold plus private A1 contract experiments. The
+[contract check record](AppKitA1ContractChecks.md) documents executable results
+and the provisional seam map. Public backend and GUI acceptance remain pending.
+
+The [AppKit native backend plan](AppKitNativeBackendPlan.md) is the controlling
+plan for this repository. The [review checkpoint](AppKitNativeBackendPlan-Checkpoint.md)
+records design-only acceptance after the dual review loop. The next gate is A1's
+native compatibility and thread-isolation proof, not a completed backend.
+
+The scaffold follows Astichi's Hatchling, source-layout, pytest, and editor
+configuration conventions, without native build hooks or platform wheel jobs.
+The initial package import does not import PyObjC or initialize a native app.
+
+The Cocoa dependency version range and supported Python/macOS combinations are
+provisional until the first compatibility proof. No public package publication,
+license choice, or CI/release acceptance is claimed by scaffolding.

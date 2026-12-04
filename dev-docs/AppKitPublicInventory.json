@@ -1,0 +1,3179 @@
+{
+  "environment": {
+    "python": "3.12.12",
+    "macos": "26.6.2",
+    "architecture": "arm64",
+    "pyobjc": "12.2.2",
+    "sdk": "26.4"
+  },
+  "counts": {
+    "public_classes": 316,
+    "available": 316,
+    "view_family": 55,
+    "window_family": 6,
+    "interface_declarations": 599,
+    "categories": 282
+  },
+  "classes": [
+    {
+      "name": "NSATSTypesetter",
+      "superclass": "NSTypesetter",
+      "header": "NSATSTypesetter.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAccessibilityCustomAction",
+      "superclass": "NSObject",
+      "header": "NSAccessibilityCustomAction.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAccessibilityCustomRotor",
+      "superclass": "NSObject",
+      "header": "NSAccessibilityCustomRotor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAccessibilityCustomRotorItemResult",
+      "superclass": "NSObject",
+      "header": "NSAccessibilityCustomRotor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAccessibilityCustomRotorSearchParameters",
+      "superclass": "NSObject",
+      "header": "NSAccessibilityCustomRotor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAccessibilityElement",
+      "superclass": "NSObject",
+      "header": "NSAccessibilityElement.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSActionCell",
+      "superclass": "NSCell",
+      "header": "NSActionCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAdaptiveImageGlyph",
+      "superclass": "NSObject",
+      "header": "NSAdaptiveImageGlyph.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAlert",
+      "superclass": "NSObject",
+      "header": "NSAlert.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAlignmentFeedbackFilter",
+      "superclass": "NSObject",
+      "header": "NSAlignmentFeedbackFilter.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAnimation",
+      "superclass": "NSObject",
+      "header": "NSAnimation.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAnimationContext",
+      "superclass": "NSObject",
+      "header": "NSAnimationContext.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSAppearance",
+      "superclass": "NSObject",
+      "header": "NSAppearance.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSApplication",
+      "superclass": "NSResponder",
+      "header": "NSApplication.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "host/infrastructure",
+      "reason": "Host-owned, not an engine-mounted element"
+    },
+    {
+      "name": "NSArrayController",
+      "superclass": "NSObjectController",
+      "header": "NSArrayController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBackgroundExtensionView",
+      "superclass": "NSView",
+      "header": "NSBackgroundExtensionView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBezierPath",
+      "superclass": "NSObject",
+      "header": "NSBezierPath.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBindingSelectionMarker",
+      "superclass": "NSObject",
+      "header": "NSKeyValueBinding.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBitmapImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSBitmapImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBox",
+      "superclass": "NSView",
+      "header": "NSBox.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBrowser",
+      "superclass": "NSControl",
+      "header": "NSBrowser.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSBrowserCell",
+      "superclass": "NSCell",
+      "header": "NSBrowserCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSButton",
+      "superclass": "NSControl",
+      "header": "NSButton.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "mounted node",
+      "reason": "Curated A1 descriptor target"
+    },
+    {
+      "name": "NSButtonCell",
+      "superclass": "NSActionCell",
+      "header": "NSButtonCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSButtonTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSButtonTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCIImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSCIImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCachedImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSCachedImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCandidateListTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSCandidateListTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCell",
+      "superclass": "NSObject",
+      "header": "NSCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSClickGestureRecognizer",
+      "superclass": "NSGestureRecognizer",
+      "header": "NSClickGestureRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSClipView",
+      "superclass": "NSView",
+      "header": "NSClipView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutAnchor",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutBoundarySupplementaryItem",
+      "superclass": "NSCollectionLayoutSupplementaryItem",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutDecorationItem",
+      "superclass": "NSCollectionLayoutItem",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutDimension",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutEdgeSpacing",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutGroup",
+      "superclass": "NSCollectionLayoutItem",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutGroupCustomItem",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutItem",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutSection",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutSize",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutSpacing",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionLayoutSupplementaryItem",
+      "superclass": "NSCollectionLayoutItem",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionView",
+      "superclass": "NSView",
+      "header": "NSCollectionView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewCompositionalLayout",
+      "superclass": "NSCollectionViewLayout",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewCompositionalLayoutConfiguration",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewCompositionalLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewDiffableDataSource",
+      "superclass": "NSObject",
+      "header": "NSDiffableDataSource.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewFlowLayout",
+      "superclass": "NSCollectionViewLayout",
+      "header": "NSCollectionViewFlowLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewFlowLayoutInvalidationContext",
+      "superclass": "NSCollectionViewLayoutInvalidationContext",
+      "header": "NSCollectionViewFlowLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewGridLayout",
+      "superclass": "NSCollectionViewLayout",
+      "header": "NSCollectionViewGridLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewItem",
+      "superclass": "NSViewController",
+      "header": "NSCollectionView.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewLayout",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewLayoutAttributes",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewLayoutInvalidationContext",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewTransitionLayout",
+      "superclass": "NSCollectionViewLayout",
+      "header": "NSCollectionViewTransitionLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCollectionViewUpdateItem",
+      "superclass": "NSObject",
+      "header": "NSCollectionViewLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColor",
+      "superclass": "NSObject",
+      "header": "NSColor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorList",
+      "superclass": "NSObject",
+      "header": "NSColorList.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorPanel",
+      "superclass": "NSPanel",
+      "header": "NSColorPanel.h",
+      "available": true,
+      "view": false,
+      "window": true,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorPicker",
+      "superclass": "NSObject",
+      "header": "NSColorPicker.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorPickerTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSColorPickerTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorSampler",
+      "superclass": "NSObject",
+      "header": "NSColorSampler.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorSpace",
+      "superclass": "NSObject",
+      "header": "NSColorSpace.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSColorWell",
+      "superclass": "NSControl",
+      "header": "NSColorWell.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSComboBox",
+      "superclass": "NSTextField",
+      "header": "NSComboBox.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSComboBoxCell",
+      "superclass": "NSTextFieldCell",
+      "header": "NSComboBoxCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSComboButton",
+      "superclass": "NSControl",
+      "header": "NSComboButton.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSControl",
+      "superclass": "NSView",
+      "header": "NSControl.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSController",
+      "superclass": "NSObject",
+      "header": "NSController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCursor",
+      "superclass": "NSObject",
+      "header": "NSCursor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCustomImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSCustomImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSCustomTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSCustomTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDataAsset",
+      "superclass": "NSObject",
+      "header": "NSDataAsset.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDatePicker",
+      "superclass": "NSControl",
+      "header": "NSDatePicker.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDatePickerCell",
+      "superclass": "NSActionCell",
+      "header": "NSDatePickerCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDictionaryController",
+      "superclass": "NSArrayController",
+      "header": "NSDictionaryController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDictionaryControllerKeyValuePair",
+      "superclass": "NSObject",
+      "header": "NSDictionaryController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDiffableDataSourceSnapshot",
+      "superclass": "NSObject",
+      "header": "NSDiffableDataSource.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDockTile",
+      "superclass": "NSObject",
+      "header": "NSDockTile.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDocument",
+      "superclass": "NSObject",
+      "header": "NSDocument.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDocumentController",
+      "superclass": "NSObject",
+      "header": "NSDocumentController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDraggingImageComponent",
+      "superclass": "NSObject",
+      "header": "NSDraggingItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDraggingItem",
+      "superclass": "NSObject",
+      "header": "NSDraggingItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDraggingSession",
+      "superclass": "NSObject",
+      "header": "NSDraggingSession.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSDrawer",
+      "superclass": "NSResponder",
+      "header": "NSDrawer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSEPSImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSEPSImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSEvent",
+      "superclass": "NSObject",
+      "header": "NSEvent.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFilePromiseProvider",
+      "superclass": "NSObject",
+      "header": "NSFilePromiseProvider.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFilePromiseReceiver",
+      "superclass": "NSObject",
+      "header": "NSFilePromiseReceiver.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFont",
+      "superclass": "NSObject",
+      "header": "NSFont.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFontAssetRequest",
+      "superclass": "NSObject",
+      "header": "NSFontAssetRequest.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFontCollection",
+      "superclass": "NSObject",
+      "header": "NSFontCollection.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFontDescriptor",
+      "superclass": "NSObject",
+      "header": "NSFontDescriptor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFontManager",
+      "superclass": "NSObject",
+      "header": "NSFontManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFontPanel",
+      "superclass": "NSPanel",
+      "header": "NSFontPanel.h",
+      "available": true,
+      "view": false,
+      "window": true,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSForm",
+      "superclass": "NSMatrix",
+      "header": "NSForm.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSFormCell",
+      "superclass": "NSActionCell",
+      "header": "NSFormCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGestureRecognizer",
+      "superclass": "NSObject",
+      "header": "NSGestureRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGlassEffectContainerView",
+      "superclass": "NSView",
+      "header": "NSGlassEffectView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGlassEffectView",
+      "superclass": "NSView",
+      "header": "NSGlassEffectView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGlyphGenerator",
+      "superclass": "NSObject",
+      "header": "NSGlyphGenerator.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGlyphInfo",
+      "superclass": "NSObject",
+      "header": "NSGlyphInfo.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGradient",
+      "superclass": "NSObject",
+      "header": "NSGradient.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGraphicsContext",
+      "superclass": "NSObject",
+      "header": "NSGraphicsContext.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGridCell",
+      "superclass": "NSObject",
+      "header": "NSGridView.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGridColumn",
+      "superclass": "NSObject",
+      "header": "NSGridView.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGridRow",
+      "superclass": "NSObject",
+      "header": "NSGridView.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGridView",
+      "superclass": "NSView",
+      "header": "NSGridView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSGroupTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSGroupTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSHapticFeedbackManager",
+      "superclass": "NSObject",
+      "header": "NSHapticFeedback.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSHelpManager",
+      "superclass": "NSObject",
+      "header": "NSHelpManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSImage",
+      "superclass": "NSObject",
+      "header": "NSImage.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSImageCell",
+      "superclass": "NSCell",
+      "header": "NSImageCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSImageRep",
+      "superclass": "NSObject",
+      "header": "NSImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSImageSymbolConfiguration",
+      "superclass": "NSObject",
+      "header": "NSImage.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSImageView",
+      "superclass": "NSControl",
+      "header": "NSImageView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSInputManager",
+      "superclass": "NSObject",
+      "header": "NSInputManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSInputServer",
+      "superclass": "NSObject",
+      "header": "NSInputServer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSItemBadge",
+      "superclass": "NSObject",
+      "header": "NSItemBadge.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutAnchor",
+      "superclass": "NSObject",
+      "header": "NSLayoutAnchor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutConstraint",
+      "superclass": "NSObject",
+      "header": "NSLayoutConstraint.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutDimension",
+      "superclass": "NSLayoutAnchor",
+      "header": "NSLayoutAnchor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutGuide",
+      "superclass": "NSObject",
+      "header": "NSLayoutGuide.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutManager",
+      "superclass": "NSObject",
+      "header": "NSLayoutManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutXAxisAnchor",
+      "superclass": "NSLayoutAnchor",
+      "header": "NSLayoutAnchor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLayoutYAxisAnchor",
+      "superclass": "NSLayoutAnchor",
+      "header": "NSLayoutAnchor.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLevelIndicator",
+      "superclass": "NSControl",
+      "header": "NSLevelIndicator.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSLevelIndicatorCell",
+      "superclass": "NSActionCell",
+      "header": "NSLevelIndicatorCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMagnificationGestureRecognizer",
+      "superclass": "NSGestureRecognizer",
+      "header": "NSMagnificationGestureRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMatrix",
+      "superclass": "NSControl",
+      "header": "NSMatrix.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMediaLibraryBrowserController",
+      "superclass": "NSObject",
+      "header": "NSMediaLibraryBrowserController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMenu",
+      "superclass": "NSObject",
+      "header": "NSMenu.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMenuItem",
+      "superclass": "NSObject",
+      "header": "NSMenuItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMenuItemBadge",
+      "superclass": "NSObject",
+      "header": "NSMenuItemBadge.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMenuItemCell",
+      "superclass": "NSButtonCell",
+      "header": "NSMenuItemCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMenuToolbarItem",
+      "superclass": "NSToolbarItem",
+      "header": "NSMenuToolbarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMovie",
+      "superclass": "NSObject",
+      "header": "NSMovie.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMutableFontCollection",
+      "superclass": "NSFontCollection",
+      "header": "NSFontCollection.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSMutableParagraphStyle",
+      "superclass": "NSParagraphStyle",
+      "header": "NSParagraphStyle.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSNib",
+      "superclass": "NSObject",
+      "header": "NSNib.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSNibConnector",
+      "superclass": "NSObject",
+      "header": "NSNibConnector.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSNibControlConnector",
+      "superclass": "NSNibConnector",
+      "header": "NSNibControlConnector.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSNibOutletConnector",
+      "superclass": "NSNibConnector",
+      "header": "NSNibOutletConnector.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSObjectController",
+      "superclass": "NSController",
+      "header": "NSObjectController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOpenGLContext",
+      "superclass": "NSObject",
+      "header": "NSOpenGL.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOpenGLLayer",
+      "superclass": "CAOpenGLLayer",
+      "header": "NSOpenGLLayer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOpenGLPixelBuffer",
+      "superclass": "NSObject",
+      "header": "NSOpenGL.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOpenGLPixelFormat",
+      "superclass": "NSObject",
+      "header": "NSOpenGL.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOpenGLView",
+      "superclass": "NSView",
+      "header": "NSOpenGLView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOpenPanel",
+      "superclass": "NSSavePanel",
+      "header": "NSOpenPanel.h",
+      "available": true,
+      "view": false,
+      "window": true,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSOutlineView",
+      "superclass": "NSTableView",
+      "header": "NSOutlineView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPDFImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSPDFImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPDFInfo",
+      "superclass": "NSObject",
+      "header": "NSPDFInfo.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPDFPanel",
+      "superclass": "NSObject",
+      "header": "NSPDFPanel.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPICTImageRep",
+      "superclass": "NSImageRep",
+      "header": "NSPICTImageRep.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPageController",
+      "superclass": "NSViewController",
+      "header": "NSPageController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPageLayout",
+      "superclass": "NSObject",
+      "header": "NSPageLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPanGestureRecognizer",
+      "superclass": "NSGestureRecognizer",
+      "header": "NSPanGestureRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPanel",
+      "superclass": "NSWindow",
+      "header": "NSPanel.h",
+      "available": true,
+      "view": false,
+      "window": true,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSParagraphStyle",
+      "superclass": "NSObject",
+      "header": "NSParagraphStyle.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPasteboard",
+      "superclass": "NSObject",
+      "header": "NSPasteboard.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPasteboardItem",
+      "superclass": "NSObject",
+      "header": "NSPasteboardItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPathCell",
+      "superclass": "NSActionCell",
+      "header": "NSPathCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPathComponentCell",
+      "superclass": "NSTextFieldCell",
+      "header": "NSPathComponentCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPathControl",
+      "superclass": "NSControl",
+      "header": "NSPathControl.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPathControlItem",
+      "superclass": "NSObject",
+      "header": "NSPathControlItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPersistentDocument",
+      "superclass": "NSDocument",
+      "header": "NSPersistentDocument.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPickerTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSPickerTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPopUpButton",
+      "superclass": "NSButton",
+      "header": "NSPopUpButton.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPopUpButtonCell",
+      "superclass": "NSMenuItemCell",
+      "header": "NSPopUpButtonCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPopover",
+      "superclass": "NSResponder",
+      "header": "NSPopover.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPopoverTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSPopoverTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPredicateEditor",
+      "superclass": "NSRuleEditor",
+      "header": "NSPredicateEditor.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPredicateEditorRowTemplate",
+      "superclass": "NSObject",
+      "header": "NSPredicateEditorRowTemplate.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPressGestureRecognizer",
+      "superclass": "NSGestureRecognizer",
+      "header": "NSPressGestureRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPressureConfiguration",
+      "superclass": "NSObject",
+      "header": "NSPressureConfiguration.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPreviewRepresentingActivityItem",
+      "superclass": "NSObject",
+      "header": "NSPreviewRepresentingActivityItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPrintInfo",
+      "superclass": "NSObject",
+      "header": "NSPrintInfo.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPrintOperation",
+      "superclass": "NSObject",
+      "header": "NSPrintOperation.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPrintPanel",
+      "superclass": "NSObject",
+      "header": "NSPrintPanel.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSPrinter",
+      "superclass": "NSObject",
+      "header": "NSPrinter.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSProgressIndicator",
+      "superclass": "NSView",
+      "header": "NSProgressIndicator.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSResponder",
+      "superclass": "NSObject",
+      "header": "NSResponder.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSRotationGestureRecognizer",
+      "superclass": "NSGestureRecognizer",
+      "header": "NSRotationGestureRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSRuleEditor",
+      "superclass": "NSControl",
+      "header": "NSRuleEditor.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSRulerMarker",
+      "superclass": "NSObject",
+      "header": "NSRulerMarker.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSRulerView",
+      "superclass": "NSView",
+      "header": "NSRulerView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSRunningApplication",
+      "superclass": "NSObject",
+      "header": "NSRunningApplication.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSavePanel",
+      "superclass": "NSPanel",
+      "header": "NSSavePanel.h",
+      "available": true,
+      "view": false,
+      "window": true,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScreen",
+      "superclass": "NSObject",
+      "header": "NSScreen.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrollEdgeEffectStyle",
+      "superclass": "NSObject",
+      "header": "NSScrollEdgeEffect.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrollView",
+      "superclass": "NSView",
+      "header": "NSScrollView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScroller",
+      "superclass": "NSControl",
+      "header": "NSScroller.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubber",
+      "superclass": "NSView",
+      "header": "NSScrubber.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberArrangedView",
+      "superclass": "NSView",
+      "header": "NSScrubberItemView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberFlowLayout",
+      "superclass": "NSScrubberLayout",
+      "header": "NSScrubberLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberImageItemView",
+      "superclass": "NSScrubberItemView",
+      "header": "NSScrubberItemView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberItemView",
+      "superclass": "NSScrubberArrangedView",
+      "header": "NSScrubberItemView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberLayout",
+      "superclass": "NSObject",
+      "header": "NSScrubberLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberLayoutAttributes",
+      "superclass": "NSObject",
+      "header": "NSScrubberLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberProportionalLayout",
+      "superclass": "NSScrubberLayout",
+      "header": "NSScrubberLayout.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberSelectionStyle",
+      "superclass": "NSObject",
+      "header": "NSScrubber.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberSelectionView",
+      "superclass": "NSScrubberArrangedView",
+      "header": "NSScrubberItemView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSScrubberTextItemView",
+      "superclass": "NSScrubberItemView",
+      "header": "NSScrubberItemView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSearchField",
+      "superclass": "NSTextField",
+      "header": "NSSearchField.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSearchFieldCell",
+      "superclass": "NSTextFieldCell",
+      "header": "NSSearchFieldCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSearchToolbarItem",
+      "superclass": "NSToolbarItem",
+      "header": "NSSearchToolbarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSecureTextField",
+      "superclass": "NSTextField",
+      "header": "NSSecureTextField.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSecureTextFieldCell",
+      "superclass": "NSTextFieldCell",
+      "header": "NSSecureTextField.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSegmentedCell",
+      "superclass": "NSActionCell",
+      "header": "NSSegmentedCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSegmentedControl",
+      "superclass": "NSControl",
+      "header": "NSSegmentedControl.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSShadow",
+      "superclass": "NSObject",
+      "header": "NSShadow.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSharingCollaborationModeRestriction",
+      "superclass": "NSObject",
+      "header": "NSSharingCollaborationModeRestriction.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSharingService",
+      "superclass": "NSObject",
+      "header": "NSSharingService.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSharingServicePicker",
+      "superclass": "NSObject",
+      "header": "NSSharingService.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSharingServicePickerToolbarItem",
+      "superclass": "NSToolbarItem",
+      "header": "NSSharingServicePickerToolbarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSharingServicePickerTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSSharingServicePickerTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSlider",
+      "superclass": "NSControl",
+      "header": "NSSlider.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSliderAccessory",
+      "superclass": "NSObject",
+      "header": "NSSliderAccessory.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSliderAccessoryBehavior",
+      "superclass": "NSObject",
+      "header": "NSSliderAccessory.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSliderCell",
+      "superclass": "NSActionCell",
+      "header": "NSSliderCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSliderTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSSliderTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSound",
+      "superclass": "NSObject",
+      "header": "NSSound.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSpeechRecognizer",
+      "superclass": "NSObject",
+      "header": "NSSpeechRecognizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSpeechSynthesizer",
+      "superclass": "NSObject",
+      "header": "NSSpeechSynthesizer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSpellChecker",
+      "superclass": "NSObject",
+      "header": "NSSpellChecker.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSplitView",
+      "superclass": "NSView",
+      "header": "NSSplitView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSplitViewController",
+      "superclass": "NSViewController",
+      "header": "NSSplitViewController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSplitViewItem",
+      "superclass": "NSObject",
+      "header": "NSSplitViewItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSplitViewItemAccessoryViewController",
+      "superclass": "NSViewController",
+      "header": "NSSplitViewItemAccessoryViewController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStackView",
+      "superclass": "NSView",
+      "header": "NSStackView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "mounted node",
+      "reason": "Curated A1 descriptor target"
+    },
+    {
+      "name": "NSStatusBar",
+      "superclass": "NSObject",
+      "header": "NSStatusBar.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStatusBarButton",
+      "superclass": "NSButton",
+      "header": "NSStatusBarButton.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStatusItem",
+      "superclass": "NSObject",
+      "header": "NSStatusItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStepper",
+      "superclass": "NSControl",
+      "header": "NSStepper.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStepperCell",
+      "superclass": "NSActionCell",
+      "header": "NSStepperCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStepperTouchBarItem",
+      "superclass": "NSTouchBarItem",
+      "header": "NSStepperTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStoryboard",
+      "superclass": "NSObject",
+      "header": "NSStoryboard.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStoryboardSegue",
+      "superclass": "NSObject",
+      "header": "NSStoryboardSegue.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSStringDrawingContext",
+      "superclass": "NSObject",
+      "header": "NSStringDrawing.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSSwitch",
+      "superclass": "NSControl",
+      "header": "NSSwitch.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTabView",
+      "superclass": "NSView",
+      "header": "NSTabView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTabViewController",
+      "superclass": "NSViewController",
+      "header": "NSTabViewController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTabViewItem",
+      "superclass": "NSObject",
+      "header": "NSTabViewItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableCellView",
+      "superclass": "NSView",
+      "header": "NSTableCellView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableColumn",
+      "superclass": "NSObject",
+      "header": "NSTableColumn.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableHeaderCell",
+      "superclass": "NSTextFieldCell",
+      "header": "NSTableHeaderCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableHeaderView",
+      "superclass": "NSView",
+      "header": "NSTableHeaderView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableRowView",
+      "superclass": "NSView",
+      "header": "NSTableRowView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableView",
+      "superclass": "NSControl",
+      "header": "NSTableView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableViewDiffableDataSource",
+      "superclass": "NSObject",
+      "header": "NSTableViewDiffableDataSource.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTableViewRowAction",
+      "superclass": "NSObject",
+      "header": "NSTableViewRowAction.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSText",
+      "superclass": "NSView",
+      "header": "NSText.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextAlternatives",
+      "superclass": "NSObject",
+      "header": "NSTextAlternatives.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextAttachment",
+      "superclass": "NSObject",
+      "header": "NSTextAttachment.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextAttachmentCell",
+      "superclass": "NSCell",
+      "header": "NSTextAttachmentCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextAttachmentViewProvider",
+      "superclass": "NSObject",
+      "header": "NSTextAttachment.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextBlock",
+      "superclass": "NSObject",
+      "header": "NSTextTable.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextCheckingController",
+      "superclass": "NSObject",
+      "header": "NSTextCheckingController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextContainer",
+      "superclass": "NSObject",
+      "header": "NSTextContainer.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextContentManager",
+      "superclass": "NSObject",
+      "header": "NSTextContentManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextContentStorage",
+      "superclass": "NSTextContentManager",
+      "header": "NSTextContentManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextElement",
+      "superclass": "NSObject",
+      "header": "NSTextElement.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextField",
+      "superclass": "NSControl",
+      "header": "NSTextField.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "mounted node",
+      "reason": "Curated A1 descriptor target"
+    },
+    {
+      "name": "NSTextFieldCell",
+      "superclass": "NSActionCell",
+      "header": "NSTextFieldCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextFinder",
+      "superclass": "NSObject",
+      "header": "NSTextFinder.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextInputContext",
+      "superclass": "NSObject",
+      "header": "NSTextInputContext.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextInsertionIndicator",
+      "superclass": "NSView",
+      "header": "NSTextInsertionIndicator.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextLayoutFragment",
+      "superclass": "NSObject",
+      "header": "NSTextLayoutFragment.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextLayoutManager",
+      "superclass": "NSObject",
+      "header": "NSTextLayoutManager.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextLineFragment",
+      "superclass": "NSObject",
+      "header": "NSTextLineFragment.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextList",
+      "superclass": "NSObject",
+      "header": "NSTextList.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextListElement",
+      "superclass": "NSTextParagraph",
+      "header": "NSTextListElement.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextParagraph",
+      "superclass": "NSTextElement",
+      "header": "NSTextElement.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextPreview",
+      "superclass": "NSObject",
+      "header": "NSWritingToolsCoordinator.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextRange",
+      "superclass": "NSObject",
+      "header": "NSTextRange.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextSelection",
+      "superclass": "NSObject",
+      "header": "NSTextSelection.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextSelectionNavigation",
+      "superclass": "NSObject",
+      "header": "NSTextSelectionNavigation.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextStorage",
+      "superclass": "NSMutableAttributedString",
+      "header": "NSTextStorage.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextTab",
+      "superclass": "NSObject",
+      "header": "NSParagraphStyle.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextTable",
+      "superclass": "NSTextBlock",
+      "header": "NSTextTable.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextTableBlock",
+      "superclass": "NSTextBlock",
+      "header": "NSTextTable.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextView",
+      "superclass": "NSText",
+      "header": "NSTextView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTextViewportLayoutController",
+      "superclass": "NSObject",
+      "header": "NSTextViewportLayoutController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTintConfiguration",
+      "superclass": "NSObject",
+      "header": "NSTintConfiguration.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTitlebarAccessoryViewController",
+      "superclass": "NSViewController",
+      "header": "NSTitlebarAccessoryViewController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTokenField",
+      "superclass": "NSTextField",
+      "header": "NSTokenField.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTokenFieldCell",
+      "superclass": "NSTextFieldCell",
+      "header": "NSTokenFieldCell.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSToolbar",
+      "superclass": "NSObject",
+      "header": "NSToolbar.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSToolbarItem",
+      "superclass": "NSObject",
+      "header": "NSToolbarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSToolbarItemGroup",
+      "superclass": "NSToolbarItem",
+      "header": "NSToolbarItemGroup.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTouch",
+      "superclass": "NSObject",
+      "header": "NSTouch.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTouchBar",
+      "superclass": "NSObject",
+      "header": "NSTouchBar.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTouchBarItem",
+      "superclass": "NSObject",
+      "header": "NSTouchBarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTrackingArea",
+      "superclass": "NSObject",
+      "header": "NSTrackingArea.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTrackingSeparatorToolbarItem",
+      "superclass": "NSToolbarItem",
+      "header": "NSTrackingSeparatorToolbarItem.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTreeController",
+      "superclass": "NSObjectController",
+      "header": "NSTreeController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTreeNode",
+      "superclass": "NSObject",
+      "header": "NSTreeNode.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSTypesetter",
+      "superclass": "NSObject",
+      "header": "NSTypesetter.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSUserDefaultsController",
+      "superclass": "NSController",
+      "header": "NSUserDefaultsController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSUserInterfaceCompressionOptions",
+      "superclass": "NSObject",
+      "header": "NSUserInterfaceCompression.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSView",
+      "superclass": "NSResponder",
+      "header": "NSView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "mounted node",
+      "reason": "Curated A1 descriptor target"
+    },
+    {
+      "name": "NSViewAnimation",
+      "superclass": "NSAnimation",
+      "header": "NSAnimation.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSViewController",
+      "superclass": "NSResponder",
+      "header": "NSViewController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSViewLayoutRegion",
+      "superclass": "NSObject",
+      "header": "NSViewLayoutRegion.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSVisualEffectView",
+      "superclass": "NSView",
+      "header": "NSVisualEffectView.h",
+      "available": true,
+      "view": true,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWindow",
+      "superclass": "NSResponder",
+      "header": "NSWindow.h",
+      "available": true,
+      "view": false,
+      "window": true,
+      "classification": "host/infrastructure",
+      "reason": "Host-owned, not an engine-mounted element"
+    },
+    {
+      "name": "NSWindowController",
+      "superclass": "NSResponder",
+      "header": "NSWindowController.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWindowTab",
+      "superclass": "NSObject",
+      "header": "NSWindowTab.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWindowTabGroup",
+      "superclass": "NSObject",
+      "header": "NSWindowTabGroup.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWorkspace",
+      "superclass": "NSObject",
+      "header": "NSWorkspace.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWorkspaceAuthorization",
+      "superclass": "NSObject",
+      "header": "NSWorkspace.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWorkspaceOpenConfiguration",
+      "superclass": "NSObject",
+      "header": "NSWorkspace.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWritingToolsCoordinator",
+      "superclass": "NSObject",
+      "header": "NSWritingToolsCoordinator.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWritingToolsCoordinatorAnimationParameters",
+      "superclass": "NSObject",
+      "header": "NSWritingToolsCoordinatorAnimationParameters.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    },
+    {
+      "name": "NSWritingToolsCoordinatorContext",
+      "superclass": "NSObject",
+      "header": "NSWritingToolsCoordinatorContext.h",
+      "available": true,
+      "view": false,
+      "window": false,
+      "classification": "unsupported",
+      "reason": "Outside the five-class milestone; availability is not mount admission"
+    }
+  ]
+}

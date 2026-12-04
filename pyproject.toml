@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling>=1.24", "wheel>=0.43"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pyrolyze-appkit"
+version = "0.0.0+backends.split"
+description = "Native macOS AppKit backend for Pyrolyze using PyObjC"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Pyrolyze AppKit contributors" }]
+dependencies = [
+  "pyrolyze==0.0.0+backends.split",
+  "pyobjc-framework-Cocoa; sys_platform == 'darwin'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+test = ["pytest>=7.0"]
+
+[tool.uv]
+exclude-newer = "1 week"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyrolyze_appkit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/pyrolyze_appkit", "tests", "dev-docs", "examples", "tools", "README.md", "AGENTS.md"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.pyright]
+extraPaths = ["src"]
+
+[tool.basedpyright]
+extraPaths = ["src"]
