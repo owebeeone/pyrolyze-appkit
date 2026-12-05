@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(sys.platform != 'darwin', reason='native macOS p
 
 @pytest.fixture
 def native_store():
-    from grip_py import Drip
+    from grip_core import Drip
     from grip_pyrolyze import use_grip
     from pyrolyze.compiler import load_transformed_namespace
     from pyrolyze.runtime import dirtyof

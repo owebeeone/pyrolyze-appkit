@@ -9,7 +9,7 @@ from pyrolyze_appkit._contracts import ClosedHostError, MainThreadBoundary
 
 
 def test_grip_worker_notification_cannot_mutate_paused_attempt_or_retired_subscription():
-    from grip_py import Drip
+    from grip_core import Drip
     from grip_pyrolyze import use_grip
 
     class Context:
@@ -74,7 +74,7 @@ def test_grip_worker_notification_cannot_mutate_paused_attempt_or_retired_subscr
 
 @pytest.mark.parametrize('flush_entry', ['dispatch', 'boundary_exit', 'explicit_retry'])
 def test_compiled_grip_flush_post_failure_retains_retry_without_runtime_flag_writes(flush_entry):
-    from grip_py import Drip
+    from grip_core import Drip
     from grip_pyrolyze import use_grip
 
     posted, reported = [], []
@@ -161,7 +161,7 @@ def test_flush_poster_explicit_retry_preserves_error_and_close_discards_fallback
 
 
 def test_retained_compiled_grip_flush_cannot_be_cancelled():
-    from grip_py import Drip
+    from grip_core import Drip
     from grip_pyrolyze import use_grip
 
     posted = []
