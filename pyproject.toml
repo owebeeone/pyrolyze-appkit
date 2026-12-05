@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "Pyrolyze AppKit contributors" }]
 dependencies = [
-  "pyrolyze>=0.1.0rc3,<0.2",
+  "pyrolyze>=0.1.0rc4,<0.2",
   "pyobjc-framework-Cocoa; sys_platform == 'darwin'",
 ]
 
