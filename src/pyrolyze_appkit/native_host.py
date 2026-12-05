@@ -136,13 +136,6 @@ class _AppKitEngine(MountableEngine):
             parent, index = placement
             parent.insertArrangedSubview_atIndex_(native, index)
 
-    def _replace_node_mountable(self, node, replacement):
-        old_children = tuple(node.child_nodes)
-        super()._replace_node_mountable(node, replacement)
-        node.mount_states = replacement.mount_states
-        for child in old_children:
-            self._dispose_node_subtree(child)
-
     def _event_dispatcher(self, native, event):
         owner, key, token = weakref.ref(self), (id(native), event.name), object()
 
@@ -161,14 +154,14 @@ class _AppKitEngine(MountableEngine):
             elif event.name == 'on_toggle':
                 args = (args[0].state() == AppKit.NSControlStateValueOn,)
             elif event.name == 'on_edit':
-                native = args[0].object()
-                engine._pending_text.pop(id(native), None)
-                editor = native.currentEditor()
-                args = (str(editor.string() if editor is not None else native.stringValue()),)
+                control = args[0].object()
+                engine._pending_text.pop(id(control), None)
+                editor = control.currentEditor()
+                args = (str(editor.string() if editor is not None else control.stringValue()),)
             def deliver():
                 current = engine.connections.get(key)
                 if current is not None and current[0] is token:
-                    callback = engine._event_callbacks.get(key[0], {}).get(event.name)
+                    callback = engine.current_event_callback(native, event.name)
                     if callback is not None:
                         callback(*args)
             # Deferred native events resolve the latest handler and live token.
@@ -235,20 +228,12 @@ class _AppKitEngine(MountableEngine):
             self.connections[(id(native), event.name)] = (dispatch.token, target, previous)
             native.setDelegate_(target)
 
-    def _fence_connections(self, native_ids=None):
+    def _fence_connections(self, native=None):
         # Keep retired bridges alive until native disconnection succeeds.
         for key in list(self.connections):
-            if native_ids is None or key[0] in native_ids:
+            if native is None or key[0] == id(native):
                 self._retired_connections[key] = self.connections.pop(key)
-        if native_ids is None:
-            self._event_callbacks.clear()
-            self._event_widget_specs.clear()
-            self._connected_events.clear()
-        else:
-            for native_id in native_ids:
-                self._event_callbacks.pop(native_id, None)
-                self._event_widget_specs.pop(native_id, None)
-            self._connected_events = {key for key in self._connected_events if key[0] not in native_ids}
+        self.forget_events(native)
 
     def _disconnect_event(self, native, key, connection):
         _, target, previous = connection
@@ -261,7 +246,7 @@ class _AppKitEngine(MountableEngine):
 
     def dispose(self, native):
         self.boundary.assert_main_thread()
-        self._fence_connections({id(native)})
+        self._fence_connections(native)
         self._pending_text.pop(id(native), None)
         errors = []
         for key in [key for key in self._retired_connections if key[0] == id(native)]:

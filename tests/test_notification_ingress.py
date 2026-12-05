@@ -8,18 +8,11 @@ from pyrolyze.runtime import ExternalStoreRef, RenderContext, dirtyof
 from pyrolyze_appkit._contracts import ClosedHostError, MainThreadBoundary
 
 
-def test_grip_worker_notification_cannot_mutate_paused_attempt_or_retired_subscription():
-    from grip_core import Drip
-    from grip_pyrolyze import use_grip
-
-    class Context:
-        def lookup_grip(self, key):
-            return drip
-
+def test_grip_worker_notification_cannot_mutate_paused_attempt_or_retired_subscription(grip_store):
     posted = []
     boundary = MainThreadBoundary(posted.append)
-    drip = Drip('first')
-    ref = boundary.wrap_store(use_grip('weather', Context()))
+    drip, store = grip_store('first')
+    ref = boundary.wrap_store(store)
     context = RenderContext()
     context.set_flush_poster(boundary.flush_poster())
     source = Path('tests/fixtures/store_reader.py').read_text()
@@ -73,10 +66,7 @@ def test_grip_worker_notification_cannot_mutate_paused_attempt_or_retired_subscr
 
 
 @pytest.mark.parametrize('flush_entry', ['dispatch', 'boundary_exit', 'explicit_retry'])
-def test_compiled_grip_flush_post_failure_retains_retry_without_runtime_flag_writes(flush_entry):
-    from grip_core import Drip
-    from grip_pyrolyze import use_grip
-
+def test_compiled_grip_flush_post_failure_retains_retry_without_runtime_flag_writes(flush_entry, grip_store):
     posted, reported = [], []
     fail = False
     def post(callback):
@@ -85,13 +75,9 @@ def test_compiled_grip_flush_post_failure_retains_retry_without_runtime_flag_wri
         posted.append(callback)
     boundary = MainThreadBoundary(post, reported.append)
     poster = boundary.flush_poster()
-    drip = Drip('first')
-    class Context:
-        def lookup_grip(self, key):
-            return drip
+    drip, ref = grip_store('first')
     context = RenderContext()
     context.set_flush_poster(poster)
-    ref = use_grip('weather', Context())
     if flush_entry != 'explicit_retry':
         ref = boundary.wrap_store(ref)
     body = load_transformed_namespace(Path('tests/fixtures/store_reader.py').read_text(),
@@ -160,10 +146,7 @@ def test_flush_poster_explicit_retry_preserves_error_and_close_discards_fallback
     assert received == ['flush']
 
 
-def test_retained_compiled_grip_flush_cannot_be_cancelled():
-    from grip_core import Drip
-    from grip_pyrolyze import use_grip
-
+def test_retained_compiled_grip_flush_cannot_be_cancelled(grip_store):
     posted = []
     fail = False
     def post(callback):
@@ -172,11 +155,8 @@ def test_retained_compiled_grip_flush_cannot_be_cancelled():
         posted.append(callback)
     boundary = MainThreadBoundary(post)
     poster = boundary.flush_poster()
-    drip = Drip('first')
-    class Lookup:
-        def lookup_grip(self, key):
-            return drip
-    ref = boundary.wrap_store(use_grip('weather', Lookup()))
+    drip, store = grip_store('first')
+    ref = boundary.wrap_store(store)
     context = RenderContext()
     context.set_flush_poster(poster)
     body = load_transformed_namespace(Path('tests/fixtures/store_reader.py').read_text(),

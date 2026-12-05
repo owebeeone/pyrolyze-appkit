@@ -165,7 +165,7 @@ def test_two_root_publication_fences_rebound_handler_and_retry_rebuilds(entry):
         assert proof.events == []
         assert proof.node is proof.accepted is None
         assert proof.engine.objects == proof.engine.connections == {}
-        assert proof.engine._retired_connections == proof.engine._event_callbacks == {}
+        assert proof.engine._retired_connections == {} and not proof.engine.has_event_bindings()
         assert proof.window.contentView().subviews() == ()
 
         proof.render('retry')
@@ -391,7 +391,7 @@ def test_failed_apply_fences_every_connection_and_attempts_all_disposals(monkeyp
         def fail_cleanup(native):
             attempted.append(id(native))
             assert proof.engine.connections == {}
-            assert proof.engine._event_callbacks == {}
+            assert not proof.engine.has_event_bindings()
             for target, sender in targets:
                 target.activate_(sender)
             if id(native) in failed_ids:
@@ -411,7 +411,7 @@ def test_failed_apply_fences_every_connection_and_attempts_all_disposals(monkeyp
         assert len(attempted) > len(failed_ids)
         assert proof.node is proof.accepted is None
         assert proof.window.contentView().subviews() == ()
-        assert proof.engine.connections == proof.engine._event_callbacks == {}
+        assert proof.engine.connections == {} and not proof.engine.has_event_bindings()
         assert proof.events == proof.toggles == []
         assert proof.boundary.errors
         monkeypatch.setattr(proof.engine, 'dispose', dispose)
@@ -438,7 +438,7 @@ def test_failed_disconnect_keeps_bridge_alive_for_cleanup_retry(monkeypatch):
 
         monkeypatch.setattr(proof.engine, '_disconnect_event', fail_disconnect, raising=False)
         proof.close()
-        assert proof.engine.connections == proof.engine._event_callbacks == {}
+        assert proof.engine.connections == {} and not proof.engine.has_event_bindings()
         assert set(proof.engine.objects) == {id(text)}
         assert text.delegate() is target
         assert proof.engine._retired_connections[(id(text), 'on_edit')][1] is target

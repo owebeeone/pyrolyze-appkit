@@ -10,9 +10,7 @@ pytestmark = pytest.mark.skipif(sys.platform != 'darwin', reason='native macOS p
 
 
 @pytest.fixture
-def native_store():
-    from grip_core import Drip
-    from grip_pyrolyze import use_grip
+def native_store(grip_store):
     from pyrolyze.compiler import load_transformed_namespace
     from pyrolyze.runtime import dirtyof
     from pyrolyze_appkit._native_proof import NativeProof
@@ -27,13 +25,8 @@ def native_store():
 
     proof = NativeProof(source=Path('tests/fixtures/native_form.py').read_text(), post=post)
     boundary, context = proof.boundary, proof.context
-    drip = Drip('first')
-
-    class Lookup:
-        def lookup_grip(self, key):
-            return drip
-
-    ref = boundary.wrap_store(use_grip('weather', Lookup()))
+    drip, store = grip_store('first')
+    ref = boundary.wrap_store(store)
     body = load_transformed_namespace(Path('tests/fixtures/store_reader.py').read_text(),
                                       module_name='appkit_proof.native_store')['reader']._pyrolyze_meta._func
 
@@ -180,7 +173,7 @@ def test_grip_publication_content_setter_failure_clears_native_state_and_rebuild
         assert store.boundary.errors == [failure]
         assert proof.node is proof.accepted is None
         assert proof.engine.objects == proof.engine.connections == {}
-        assert proof.engine._retired_connections == proof.engine._event_callbacks == {}
+        assert proof.engine._retired_connections == {} and not proof.engine.has_event_bindings()
         assert window.contentView().subviews() == ()
         assert native.superview() is None
         assert len(attempts) == 2

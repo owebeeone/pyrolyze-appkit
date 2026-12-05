@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from pyrolyze.api import MISSING, MissingType, UIElement, PyrolyzeHandler, call_native, pyrolyze
 
 
