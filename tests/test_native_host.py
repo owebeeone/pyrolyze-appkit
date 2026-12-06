@@ -131,3 +131,71 @@ def test_frame_remount_unmounts_old_button_before_mounting_its_placed_replacemen
         assert old.superview() is None
     finally:
         host.close()
+
+
+def test_host_teardown_unmounts_the_mounted_tree_parent_first_before_disposal():
+    from pyrolyze.api import UIElement
+    from pyrolyze_appkit.native_host import NativeAppKitHost
+
+    calls = []
+
+    def recorder(name):
+        def unmounted(native):
+            attached = native.superview() is not None or native is host.window.contentView()
+            calls.append((name, attached, id(native) in host.engine.objects))
+        return unmounted
+
+    def tree():
+        return [UIElement("column", {"on_unmount": recorder("column")}, children=(
+            UIElement("button", {"title": "a", "on_unmount": recorder("a")}, slot_id="a"),
+            UIElement("button", {"title": "b", "on_unmount": recorder("b")}, slot_id="b"),
+        ))]
+
+    host = NativeAppKitHost(post=lambda callback: callback())
+    host.reconcile(tree())
+    host.boundary.run(lambda: host._publish([], allow_empty=True))
+    assert calls == [("column", True, True), ("a", True, True), ("b", True, True)]
+    assert host.engine.objects == {}
+
+    calls.clear()
+    host.reconcile(tree())
+    host.close()
+    assert calls == [("column", True, True), ("a", True, True), ("b", True, True)]
+    assert host.engine.objects == {}
+
+
+def test_raising_lifecycle_handler_leaves_the_committed_tree_mounted():
+    from pyrolyze.api import UIElement
+    from pyrolyze_appkit.native_host import NativeAppKitHost
+
+    calls = []
+
+    def fail(native):
+        raise ValueError("handler bug")
+
+    def button(title, **lifecycle):
+        return UIElement("button", {"title": title, **lifecycle}, slot_id=title)
+
+    def tree(*buttons):
+        return [UIElement("column", {}, children=buttons)]
+
+    host = NativeAppKitHost(post=lambda callback: callback())
+    try:
+        with pytest.raises(ValueError, match="handler bug"):
+            host.reconcile(tree(button("a", on_mount=fail,
+                                       on_unmount=lambda native: calls.append(("unmount a", native)))))
+        column = host.window.contentView()
+        a, = column.arrangedSubviews()
+        assert host.node is not None and host.node.mountable is column
+        assert host.accepted is not None
+
+        with pytest.raises(ValueError, match="handler bug"):
+            host.reconcile(tree(button("a", on_unmount=lambda native: calls.append(("unmount a", native))),
+                                button("b", on_mount=fail)))
+        assert host.window.contentView() is column
+        assert column.arrangedSubviews()[0] is a
+        assert len(column.arrangedSubviews()) == 2
+        assert calls == []
+    finally:
+        host.close()
+    assert calls == [("unmount a", a)]

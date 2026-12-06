@@ -14,7 +14,7 @@ except ImportError as error:
     raise RuntimeError('Install pyobjc-framework-Cocoa to run the Pyrolyze AppKit backend') from error
 
 from pyrolyze.api import MISSING, UIElement
-from pyrolyze.backends.mountable_engine import MountableEngine
+from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode
 
 from ._contracts import MainThreadBoundary
 from ._proof_manifest import proof_window_spec
@@ -50,6 +50,7 @@ class _AppKitEngine(MountableEngine):
         self.placement_probe = None
         self._writing = set()
         self._pending_text = {}
+        self._lifecycle_errors: list[Exception] = []
         super().__init__(AppKitUiLibrary.WIDGET_SPECS, connect_event_signal=self.connect,
                          capture_placement=self._capture_native_placement,
                          restore_placement=self._restore_native_placement,
@@ -81,6 +82,26 @@ class _AppKitEngine(MountableEngine):
         self._apply_mount_props(native, spec, props)
         self._apply_mount_events(native, spec, props)
         return native
+
+    def _call_lifecycle_handler(self, handler: object, mountable: object) -> None:
+        # The host raises these once the native tree is committed, so a raising
+        # handler is never mistaken for a native apply failure.
+        if not callable(handler):
+            return
+        try:
+            handler(mountable)
+        except Exception as error:
+            self._lifecycle_errors.append(error)
+
+    def take_lifecycle_errors(self) -> list[Exception]:
+        """Return and forget the lifecycle handler errors collected so far."""
+        errors, self._lifecycle_errors = self._lifecycle_errors, []
+        return errors
+
+    def unmount(self, node: MountedMountableNode) -> None:
+        """Call ``on_unmount`` over ``node``'s subtree, parent first, before disposal."""
+        self.boundary.assert_main_thread()
+        self._unmount_node_subtree(node)
 
     def _validate_role_props(self, spec, props):
         checked = props.get('checked', MISSING)
@@ -369,19 +390,32 @@ class NativeAppKitHost:
                 errors = self._clear_native_tree()
                 if errors:
                     raise BaseExceptionGroup("AppKit empty-root cleanup failed", errors)
-                return
-            element, = elements
-            self._apply(element)
+            else:
+                element, = elements
+                self._apply(element)
+                self.accepted = element
         except BaseException:
-            for error in self._clear_native_tree():
+            for error in self.engine.take_lifecycle_errors():
+                self.boundary._report(error)
+            for error in [*self._clear_native_tree(), *self.engine.take_lifecycle_errors()]:
                 self.boundary._report(error)
             raise
-        self.accepted = element
+        # Like MountableEngine: handler errors never abort the committed tree change.
+        errors = self.engine.take_lifecycle_errors()
+        if len(errors) == 1:
+            raise errors[0]
+        if errors:
+            raise ExceptionGroup("mountable lifecycle handlers failed", errors)
 
     def _clear_native_tree(self):
-        self.node = None
+        node, self.node = self.node, None
         self.accepted = None
         errors = []
+        if node is not None:
+            try:
+                self.engine.unmount(node)
+            except BaseException as error:
+                errors.append(error)
         try:
             self.engine.dispose_all()
         except BaseException as error:
@@ -417,7 +451,7 @@ class NativeAppKitHost:
                 errors.append(error)
                 window_failed = True
             self._cleanup_pending = bool(self.engine.objects or self._root_cleanup_pending or window_failed)
-            for error in errors:
+            for error in [*errors, *self.engine.take_lifecycle_errors()]:
                 self.boundary._report(error)
         finally:
             self._teardown_active = False
