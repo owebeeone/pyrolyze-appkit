@@ -16,3 +16,6 @@ The initial package import does not import PyObjC or initialize a native app.
 The Cocoa dependency version range and supported Python/macOS combinations are
 provisional until the first compatibility proof. No public package publication,
 license choice, or CI/release acceptance is claimed by scaffolding.
+
+Before the first release, run the native suite on macOS as described in
+[MacOSReleaseRun.md](MacOSReleaseRun.md).
