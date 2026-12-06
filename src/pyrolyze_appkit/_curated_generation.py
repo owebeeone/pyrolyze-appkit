@@ -11,7 +11,7 @@ from pyrolyze.api import MISSING
 from pyrolyze.backends.model import (
     AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy,
     MountPointSpec, MountReplayKind, PropMode, TypeRef, UiEventSpec,
-    UiParamSpec, UiPropSpec, UiWidgetSpec,
+    UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 
 from ._proof_manifest import proof_signatures, proof_specs
@@ -20,16 +20,16 @@ from ._proof_manifest import proof_signatures, proof_specs
 _LIBRARY = 'AppKitA1UiLibrary'
 _FAMILIES = {'view': 'layouts', 'row': 'layouts', 'column': 'layouts',
              'button': 'buttons', 'toggle': 'buttons', 'label': 'text', 'text': 'text'}
-_DESCRIPTORS = (MountPointSpec, TypeRef, UiEventSpec, UiParamSpec, UiPropSpec, UiWidgetSpec)
+_DESCRIPTORS = (MountPointSpec, TypeRef, UiEventSpec, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec)
 _ENUMS = (AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountReplayKind, PropMode)
 _HEADER = '''from __future__ import annotations
-from typing import ClassVar
+from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
 from pyrolyze.backends.model import (
     AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy,
     MountPointSpec, MountReplayKind, PropMode, TypeRef, UiEventSpec,
-    UiInterface, UiInterfaceEntry, UiParamSpec, UiPropSpec, UiWidgetSpec,
+    UiInterface, UiInterfaceEntry, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 '''
 

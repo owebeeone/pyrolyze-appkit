@@ -51,3 +51,83 @@ def test_native_callback_ingress_reports_payload_failures():
         assert isinstance(errors[0], AttributeError)
     finally:
         host.close()
+
+
+def test_lifecycle_handlers_see_applied_widgets_and_run_before_disposal():
+    from pyrolyze.api import UIElement
+    from pyrolyze_appkit.native_host import NativeAppKitHost
+
+    calls = []
+
+    def mounted(native):
+        calls.append(("mount", native, native.title(), native.target() is not None, native.superview()))
+
+    def column_mounted(native):
+        calls.append(("column", native, list(native.arrangedSubviews())))
+
+    def unmounted(native):
+        calls.append(("unmount", native, native.superview(), id(native) in host.engine.objects,
+                      native.target() is not None))
+
+    def latest_unmounted(native):
+        calls.append(("latest", native))
+        unmounted(native)
+
+    def tree(*buttons):
+        return [UIElement("column", {"on_mount": column_mounted}, children=buttons)]
+
+    def button(title, on_unmount):
+        return UIElement("button", {"title": title, "on_click": lambda: None, "on_mount": mounted,
+                                    "on_unmount": on_unmount}, slot_id="button")
+
+    host = NativeAppKitHost(post=lambda callback: callback())
+    try:
+        host.reconcile(tree(button("first", unmounted)))
+        column = host.window.contentView()
+        native, = column.arrangedSubviews()
+        assert calls == [
+            ("mount", native, "first", True, None),
+            ("column", column, [native]),
+        ]
+
+        calls.clear()
+        host.reconcile(tree(button("second", latest_unmounted)))
+        assert calls == []
+        assert native.title() == "second"
+
+        host.reconcile(tree())
+        assert calls == [("latest", native), ("unmount", native, column, True, True)]
+        assert id(native) not in host.engine.objects
+        assert native.superview() is None
+    finally:
+        host.close()
+
+
+def test_frame_remount_unmounts_old_button_before_mounting_its_placed_replacement():
+    from pyrolyze.api import UIElement
+    from pyrolyze_appkit.native_host import NativeAppKitHost
+
+    calls = []
+
+    def tree(frame):
+        return [UIElement("column", {}, children=(
+            UIElement("button", {"frame": frame, "title": "only",
+                                 "on_mount": lambda native: calls.append(("mount", native, native.superview())),
+                                 "on_unmount": lambda native: calls.append(("unmount", native, native.superview()))},
+                      slot_id="button"),
+        ))]
+
+    host = NativeAppKitHost(post=lambda callback: callback())
+    try:
+        host.reconcile(tree(((0, 0), (100, 30))))
+        column = host.window.contentView()
+        old, = column.arrangedSubviews()
+        calls.clear()
+
+        host.reconcile(tree(((0, 0), (120, 30))))
+        new, = column.arrangedSubviews()
+        assert new is not old
+        assert calls == [("unmount", old, column), ("mount", new, column)]
+        assert old.superview() is None
+    finally:
+        host.close()

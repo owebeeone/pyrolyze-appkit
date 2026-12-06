@@ -12,7 +12,7 @@ from frozendict import frozendict
 from pyrolyze.api import MISSING
 from pyrolyze.backends.model import (
     AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountPointSpec, PropMode,
-    TypeRef, UiEventSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
+    TypeRef, UiEventSpec, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 
 
@@ -35,6 +35,7 @@ def proof_specs():
             frozendict(views=views) if container else frozendict(),
             'views' if container else None,
             ('views',) if container else (),
+            UiLifecycleSpec(),
         )
 
     def prop(name, setter, getter, annotation='str'):
@@ -100,6 +101,10 @@ def proof_signatures():
         params.extend(Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,
                                 annotation=handlers[name] + ' | None | MissingType')
                       for name in spec.events)
+        # Lifecycle handlers receive the mounted NSView; Any keeps generated source AppKit-free.
+        params.extend(Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,
+                                annotation='PyrolyzeHandler[[Any], None] | None | MissingType')
+                      for name in (spec.lifecycle.mount_prop, spec.lifecycle.unmount_prop))
         signatures[kind] = Signature(params)
     signatures['window'] = Signature((
         Parameter('content_rect', Parameter.KEYWORD_ONLY, default=((0, 0), (320, 160)), annotation=tuple),

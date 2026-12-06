@@ -1,11 +1,11 @@
 from __future__ import annotations
-from typing import ClassVar
+from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
 from pyrolyze.backends.model import (
     AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy,
     MountPointSpec, MountReplayKind, PropMode, TypeRef, UiEventSpec,
-    UiInterface, UiInterfaceEntry, UiParamSpec, UiPropSpec, UiWidgetSpec,
+    UiInterface, UiInterfaceEntry, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 from collections.abc import Mapping
 
@@ -22,6 +22,8 @@ class AppKitA1UiLibrary:
         frame: tuple | MissingType = MISSING,
         title: str | MissingType = MISSING,
         on_click: PyrolyzeHandler[[], None] | None | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...
 
@@ -31,6 +33,8 @@ class AppKitA1UiLibrary:
         *,
         frame: tuple | MissingType = MISSING,
         spacing: float | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...
 
@@ -40,6 +44,8 @@ class AppKitA1UiLibrary:
         *,
         frame: tuple | MissingType = MISSING,
         value: str | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...
 
@@ -49,6 +55,8 @@ class AppKitA1UiLibrary:
         *,
         frame: tuple | MissingType = MISSING,
         spacing: float | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...
 
@@ -59,6 +67,8 @@ class AppKitA1UiLibrary:
         frame: tuple | MissingType = MISSING,
         value: str | MissingType = MISSING,
         on_edit: PyrolyzeHandler[[str], None] | None | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...
 
@@ -70,6 +80,8 @@ class AppKitA1UiLibrary:
         title: str | MissingType = MISSING,
         checked: bool | MissingType = MISSING,
         on_toggle: PyrolyzeHandler[[bool], None] | None | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...
 
@@ -78,5 +90,7 @@ class AppKitA1UiLibrary:
         cls,
         *,
         frame: tuple | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
         ...

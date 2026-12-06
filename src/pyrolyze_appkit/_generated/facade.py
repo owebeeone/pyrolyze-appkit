@@ -1,12 +1,12 @@
 """Private A1 generated facade; no native application entry."""
 from __future__ import annotations
-from typing import ClassVar
+from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
 from pyrolyze.backends.model import (
     AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy,
     MountPointSpec, MountReplayKind, PropMode, TypeRef, UiEventSpec,
-    UiInterface, UiInterfaceEntry, UiParamSpec, UiPropSpec, UiWidgetSpec,
+    UiInterface, UiInterfaceEntry, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 from collections.abc import Mapping
 from pyrolyze.backends.lazy_library import LazyLibraryCatalog, LazyUiLibraryMeta
