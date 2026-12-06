@@ -1,6 +1,12 @@
 # macOS run before the first AppKit release
 
-**Status** · Not run yet. This run gates the first `pyrolyze-appkit` release.
+**Status** · Passed on 2026-12-07, macOS 26.6.2 (25G83), Python 3.12.12, 3.13.12
+and 3.14.3, `pyrolyze-appkit` at `8c322ce` with `pyrolyze` at `v0.1.0-rc.5`
+(`7e47b46`). Each Python: 60 passed, 2 skipped, 0 failed; the four native
+modules ran 31 passed, 0 skipped. Both skips are the offline-generation tests
+in `test_generated_appkit_library.py` and `test_appkit_lifecycle_catalog.py`,
+which need core `pyrolyze_tools` on `PYTHONPATH`. This run gates the first
+`pyrolyze-appkit` release.
 The core rc5 gate was waived because AppKit had never been published (see
 `pyrolyze/dev-docs/NativeEventsImplementationPlan.md`, slice 7).
 
@@ -43,12 +49,23 @@ Create the environment outside the checkout:
 cd <workspace>/pyrolyze-appkit
 uv venv ~/.venvs/pyrolyze-appkit-mac --python 3.12
 export VIRTUAL_ENV=~/.venvs/pyrolyze-appkit-mac
-uv pip install -e ../pyrolyze -e ../grip-py -e ../grip-pyrolyze \
+uv pip install --no-sources --prerelease=if-necessary-or-explicit \
+  --exclude-newer-package pyrolyze-qt6=<today> \
+  --exclude-newer-package yidl-lifecycle=<today> \
+  -e ../pyrolyze -e ../grip-py -e ../grip-pyrolyze \
   -e ../grip-py-demo -e . pytest pyobjc-framework-Cocoa
 python -c "import pyrolyze, pyrolyze_appkit, AppKit; print(pyrolyze.__file__)"
 ```
 
 The import line must print a path inside this checkout's `pyrolyze`.
+
+The flags matter in a checkout that holds only these five repositories:
+`--no-sources` ignores `pyrolyze`'s path sources for siblings that are not
+there (`yidl-lifecycle`, `pyrolyze-qt6`) and takes them from PyPI; the
+`--exclude-newer-package` dates lift this package's one-week cooldown for those
+fresh releases; `--prerelease=if-necessary-or-explicit` admits the rc pins
+without pulling unrelated pre-releases (plain `allow` installed an `httpx`
+development release).
 
 ## Run
 
@@ -67,6 +84,8 @@ login without a window server), because the native tests create windows.
   run did not prove anything: fix the environment and run again.
 - Then run the Python versions the package claims (3.12 to 3.14 at least),
   repeating the setup with `--python 3.13` and `--python 3.14`.
+- The two offline-generation tests skip unless core `pyrolyze_tools` is on
+  `PYTHONPATH`. That skip is expected and outside the four native modules.
 
 ## On a failure
 
