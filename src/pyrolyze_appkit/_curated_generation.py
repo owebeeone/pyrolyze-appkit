@@ -163,12 +163,13 @@ def write_curated_library(output_dir: Path, *, maximum_kinds: int = 2) -> tuple[
     sources = generate_curated_sources(maximum_kinds=maximum_kinds)
     output_dir.mkdir(parents=True, exist_ok=False)
     paths = []
+    # Inventory hashes cover the emitted bytes, so no platform newline translation.
     for name in sorted(set(sources) - {'inventory.json'}):
         path = output_dir / name
-        path.write_text(sources[name], encoding='utf-8')
+        path.write_bytes(sources[name].encode('utf-8'))
         paths.append(path)
     inventory = output_dir / 'inventory.json'
-    inventory.write_text(sources['inventory.json'], encoding='utf-8')
+    inventory.write_bytes(sources['inventory.json'].encode('utf-8'))
     paths.append(inventory)
     _, _, validate_generation = _offline_tools()
     validate_generation(output_dir)
