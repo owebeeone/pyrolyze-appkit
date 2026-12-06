@@ -1,6 +1,7 @@
 """Native AppKit window and engine for committed Pyrolyze UI trees."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 import sys
 import weakref
 
@@ -14,7 +15,7 @@ except ImportError as error:
     raise RuntimeError('Install pyobjc-framework-Cocoa to run the Pyrolyze AppKit backend') from error
 
 from pyrolyze.api import MISSING, UIElement
-from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode
+from pyrolyze.backends.mountable_engine import MountableEngine
 
 from ._contracts import MainThreadBoundary
 from ._proof_manifest import proof_window_spec
@@ -51,10 +52,12 @@ class _AppKitEngine(MountableEngine):
         self._writing = set()
         self._pending_text = {}
         self._lifecycle_errors: list[Exception] = []
+        self._disposal_deferred = False
+        self._dispose_now = self.dispose
         super().__init__(AppKitUiLibrary.WIDGET_SPECS, connect_event_signal=self.connect,
                          capture_placement=self._capture_native_placement,
                          restore_placement=self._restore_native_placement,
-                         dispose_mountable=self.dispose)
+                         dispose_mountable=self._dispose_unless_deferred)
 
     def _create_mountable(self, spec, props):
         self.boundary.assert_main_thread()
@@ -98,10 +101,28 @@ class _AppKitEngine(MountableEngine):
         errors, self._lifecycle_errors = self._lifecycle_errors, []
         return errors
 
-    def unmount(self, node: MountedMountableNode) -> None:
-        """Call ``on_unmount`` over ``node``'s subtree, parent first, before disposal."""
+    def unmount(self, node):
         self.boundary.assert_main_thread()
-        self._unmount_node_subtree(node)
+        super().unmount(node)
+
+    @contextmanager
+    def deferred_disposal(self) -> Iterator[None]:
+        """Leave native disposal to a following ``dispose_all``.
+
+        Inside this block ``unmount`` runs the subtree's ``on_unmount`` and
+        forgets its nodes but disposes no native object, so ``dispose_all``
+        can fence every connection first and attempt each disposal once.
+        """
+        self.boundary.assert_main_thread()
+        self._disposal_deferred = True
+        try:
+            yield
+        finally:
+            self._disposal_deferred = False
+
+    def _dispose_unless_deferred(self, native):
+        if not self._disposal_deferred:
+            self._dispose_now(native)
 
     def _validate_role_props(self, spec, props):
         checked = props.get('checked', MISSING)
@@ -413,7 +434,10 @@ class NativeAppKitHost:
         errors = []
         if node is not None:
             try:
-                self.engine.unmount(node)
+                # on_unmount over the tree, parent first; dispose_all below
+                # then disposes every native object it tracks.
+                with self.engine.deferred_disposal():
+                    self.engine.unmount(node)
             except BaseException as error:
                 errors.append(error)
         try:

@@ -164,6 +164,27 @@ def test_host_teardown_unmounts_the_mounted_tree_parent_first_before_disposal():
     assert host.engine.objects == {}
 
 
+def test_engine_unmount_keeps_the_core_contract_and_disposes_the_subtree():
+    from pyrolyze.api import UIElement
+    from pyrolyze_appkit.native_host import NativeAppKitHost
+
+    calls = []
+    host = NativeAppKitHost(post=lambda callback: callback())
+    try:
+        host.reconcile([UIElement("column", {"on_unmount": lambda native: calls.append(
+            ("column", id(native) in host.engine.objects))}, children=(
+            UIElement("button", {"title": "a", "on_unmount": lambda native: calls.append(
+                ("a", id(native) in host.engine.objects))}, slot_id="a"),
+        ))])
+        node, host.node = host.node, None
+        host.boundary.run(lambda: host.engine.unmount(node))
+        assert calls == [("column", True), ("a", True)]
+        assert host.engine.objects == {}
+    finally:
+        host.close()
+    assert calls == [("column", True), ("a", True)]
+
+
 def test_raising_lifecycle_handler_leaves_the_committed_tree_mounted():
     from pyrolyze.api import UIElement
     from pyrolyze_appkit.native_host import NativeAppKitHost
