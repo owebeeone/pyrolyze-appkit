@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "Pyrolyze AppKit contributors" }]
 dependencies = [
-  "pyrolyze>=0.1.0rc4,<0.2",
+  "pyrolyze>=0.1.0rc5,<0.2",
   "pyobjc-framework-Cocoa; sys_platform == 'darwin'",
 ]
 
@@ -22,6 +22,8 @@ test = ["pytest>=7.0"]
 
 [tool.uv]
 exclude-newer = "1 week"
+# Sibling releases are used as soon as they are published.
+exclude-newer-package = { pyrolyze = false }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pyrolyze_appkit"]
