@@ -144,6 +144,9 @@ def test_size_props_and_stack_params_carry_author_docs():
             bound, axis = name.split('_')
             assert doc.startswith(f"{'Minimum' if bound == 'min' else 'Maximum'} {axis} in points.")
             assert 'row or column' in doc and doc.endswith('None removes the constraint.')
+            assert '0 or more; a minimum may not exceed the maximum. Unset by default.' in doc
+            assert 'Leaving the prop out of a later render keeps the current value' in doc
+            assert 'larger than the window' in doc and 'not checked' in doc
         assert all(prop.doc is None for name, prop in spec.props.items() if 'width' not in name and 'height' not in name)
     for kind in ('row', 'column'):
         params = proof_specs()[kind].mount_points['views'].params
@@ -152,3 +155,15 @@ def test_size_props_and_stack_params_carry_author_docs():
         phrases = {'stretch': 'not weighted', 'hugging': 'growing', 'compression': 'shrinking',
                    'spacing_after': 'next', 'visibility': 'detaches'}
         assert all(phrases[p.name] in p.doc for p in params)
+        docs = {p.name: p.doc for p in params}
+        valid = {'stretch': 'An integer of 0 or more', 'hugging': '1 to 1000', 'compression': '1 to 1000',
+                 'spacing_after': 'A finite number of 0 or more', 'visibility': '0 to 1000'}
+        assert all(docs[name].startswith(rule) for name, rule in valid.items())
+        assert 'axis hugging to 1 unless hugging is given' in docs['stretch']
+        assert 'keeps its size only if it has an intrinsic size' in docs['stretch']
+        assert 'weight every expanding child or give it size props' in docs['stretch']
+        assert all('overwriting any change made since' in doc for name, doc in docs.items() if name != 'stretch')
+        assert all('restores what the child had before' in docs[name] for name in ('hugging', 'compression'))
+        assert all("restores AppKit's default" in docs[name] for name in ('spacing_after', 'visibility'))
+        assert all('pyrolyze_appkit.layout.LayoutPriority' in docs[name] for name in ('hugging', 'compression'))
+        assert 'pyrolyze_appkit.layout.VisibilityPriority' in docs['visibility']

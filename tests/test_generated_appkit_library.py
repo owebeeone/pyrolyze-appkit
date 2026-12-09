@@ -227,13 +227,15 @@ def test_generated_methods_carry_author_docs_from_spec_doc_fields():
         assert flat.count(size_note) == 4
         assert 'None removes the constraint.' in flat
         if kind == 'label':
-            assert 'AK.mounts.views' not in flat
+            assert 'mounts.views' not in flat
             continue
-        assert 'AK.mounts.views(...)' in flat
+        assert 'Child parameters, set with mount(mounts.views(...)):' in flat
+        assert 'AK.' not in flat
         for param in proof_specs()[kind].mount_points['views'].params:
             assert f'{param.name}: {param.doc}' in flat
-        assert 'see LayoutPriority' in flat and 'see VisibilityPriority' in flat
-    assert 'AK.mounts.views' not in ' '.join(stub_docs['view'].split())
+        assert 'see pyrolyze_appkit.layout.LayoutPriority' in flat
+        assert 'see pyrolyze_appkit.layout.VisibilityPriority' in flat
+    assert 'mounts.views' not in ' '.join(stub_docs['view'].split())
 
 
 def test_spec_doc_fields_reach_the_loaded_catalog(generated_package):

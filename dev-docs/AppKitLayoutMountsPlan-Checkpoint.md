@@ -1,16 +1,42 @@
 # AppKit Layout Mounts Family Checkpoint
 
-Status: **L0 to L3.3 implemented; family acceptance review not yet run.** This
-records the implementation evidence for the
-[family plan](AppKitLayoutMountsPlan.md). It is not acceptance: the plan's
-dual review, with the Surface section, is still the gate, and so is the A1
-seam-map review of the two new override points.
+Status: **accepted at `pyrolyze-appkit` `b48ee05` plus remediation 1 (patch
+sha256 `b551ff6491fd9fe2c764d74d0a20db64f1e4d9884d38b02473348f47470a0fd2`),
+core `pyrolyze` `988395f`, after
+[Consistency re-verdict](AppKitLayoutMountsPlan-ReviewConsistency-1.md) and
+[Safety re-verdict](AppKitLayoutMountsPlan-ReviewSafety-1.md) both reported
+GO on that revision; this accepts the layout mounts family (plan L0 to L3)
+only.** Two review rounds were used (round 1, then one remediation round).
+After the GO, only text changed: the filing of the reports (absolute paths
+redacted), this status block, and the three non-blocking P3 leftovers of the
+re-verdicts (design status history, the backend checkpoint pointer, path
+redaction). This records the implementation evidence for the
+[family plan](AppKitLayoutMountsPlan.md). Round 1 of the plan's dual review
+reported:
+
+- [Consistency, with the Surface section](AppKitLayoutMountsPlan-ReviewConsistency.md):
+  NO-GO on one P2 (a single weighted child does not hold unweighted siblings
+  without an intrinsic size), six P3s.
+- [Safety](AppKitLayoutMountsPlan-ReviewSafety.md): GO, four P3s. Its A1
+  seam-map review proved every Planned Seams row.
+
+The owner chose to resolve the P2 by documenting the limitation.
+[Remediation plan 1](AppKitLayoutMountsPlan-RemPlan-1.md) merged every finding
+into one patch on `b48ee05`. The same two reviewers re-verdicted it: both GO,
+every prior finding closed, no new architectural root cause.
+
+**Defects by discovery phase.** Implementation checks (L0 to L3): one test
+defect (L2.5 nested remount), fixed in its step. Family review: one P2 (single
+weighted child, documented as a limitation by owner decision; the engine rule
+is design Findings item 6) and nine P3s, all documentation except the
+spacing/visibility restore rule, which was documented rather than changed.
+No escaped defects are known.
 
 ## Revision And Environment
 
 | Item | Value |
 | --- | --- |
-| `pyrolyze-appkit` | `737144d` (L2) plus the uncommitted L3 changes this checkpoint describes |
+| `pyrolyze-appkit` | `b48ee05` (L0 to L3), plus the remediation 1 patch |
 | core `pyrolyze` | `988395f`, release 0.1.3 (adds the `doc` field), unchanged by this family |
 | macOS | 26.6.2, arm64 |
 | Python | 3.12.12 |
@@ -27,11 +53,18 @@ From this repository:
 PYTHONPATH=src:../pyrolyze .venv/bin/python -m pytest -q
 ```
 
-Result: 345 passed, 1 xfailed (strict; see below), no skips. Core's own
-suite, run from `pyrolyze` before the 0.1.3 release: 1540 passed, 7 skipped.
-Source-only and native results are not separated by marker; every native test
-ran with a real AppKit, headless, with no window ordered on screen. No visible
-GUI check was run.
+Results are split by marker, as the backend plan requires. A test is native
+when it carries a `skipif` for non-darwin platforms; off macOS every native
+test skips and none of them counts.
+
+| Revision | Native-gated | Source-only | Total |
+| --- | --- | --- | --- |
+| `b48ee05` | 175 passed, 0 skipped (142 in the family's `test_layout_mounts_*` files) | 170 passed, 1 xfailed (strict; see below) | 345 passed, 1 xfailed |
+| `b48ee05` plus remediation 1 | 179 passed, 0 skipped (146 in the family's files) | 170 passed, 1 xfailed | 349 passed, 1 xfailed |
+
+Core's own suite, run from `pyrolyze` before the 0.1.3 release: 1540 passed,
+7 skipped. Every native test ran with a real AppKit, headless, with no window
+ordered on screen. No visible GUI check was run.
 
 ## Steps
 
@@ -83,9 +116,17 @@ fix in the function rewrite, with its own release. Not part of this family.
 - Two teardown tests drive private engine methods directly, so they depend on
   those signatures.
 
+**A3 evidence.** A3 has no recorded acceptance. Following the plan ("Where
+This Family Fits"), the family's placement tests (`test_layout_mounts_stack_values.py`,
+`test_layout_mounts_stretch.py`, `test_layout_mounts_acceptance.py`) are
+offered as A3 evidence; they are not counted as A3 acceptance.
+
 ## Next Gate
 
-1. The A1 seam-map review covering `_resolve_child_mount` and
-   `direct_remount_node`.
-2. The family's dual review (Consistency with the Surface section, and
-   Safety), against a committed tuple.
+1. Done: the A1 seam-map review, folded into the round-1 Safety review, proved
+   the Planned Seams rows; `AppKitA1ContractChecks.md` records that.
+2. Done: the re-verdicts of remediation 1, both GO. The family is accepted.
+
+Follow-ups, none started: the core docstring fix (above); design Findings
+item 6 (a backend rule for a single weighted child); the remaining items in
+the design's Findings.

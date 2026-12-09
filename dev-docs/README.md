@@ -26,11 +26,12 @@ not authorize implementation.
 
 The [layout mounts design](AppKitLayoutMountsDesign.md) turns that analysis
 into a detailed design for the stack parameters and the size props. It is
-backend-local and needs no change to core PyRolyze, but adds two engine
-override points that the A1 seam map must record. The design is accepted after
-a dual review ([checkpoint](AppKitLayoutMountsDesign-Checkpoint.md)) and does
-not authorize implementation.
+backend-local; beyond an optional `doc` field on core descriptors (core
+`pyrolyze` 0.1.3, an owner amendment) it needs no change to core PyRolyze. It
+adds two engine override points, recorded in the A1 seam map. The design was
+accepted after a dual review ([checkpoint](AppKitLayoutMountsDesign-Checkpoint.md)).
 
 The [layout mounts family plan](AppKitLayoutMountsPlan.md) phases the
-implementation of that design. It is a draft, not yet reviewed, and does not
-authorize implementation.
+implementation of that design. Phases L0 to L3 are implemented; the
+[family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md) records the evidence
+and the state of the family's acceptance review.

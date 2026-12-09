@@ -9,7 +9,7 @@ class DefinitionEntry:
     public_name: str
     family: str
 
-GENERATION = 'e7b05e9f75420a85abfaa74bf0e20b6d2b9e1ac85e50ff38313fe4d2100994e4'
+GENERATION = '6f7232eb7bdf1121346975f150dae37358687ba2579bf59ffc633a4e4e74e19b'
 MAXIMUM_KINDS = 2
 ROOT_MODULE = 'AppKit'
 ENTRIES = MappingProxyType({

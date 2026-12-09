@@ -32,18 +32,34 @@ class AppKitA1UiLibrary:
         """Argument notes for button.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
         """
         ...
 
@@ -63,33 +79,61 @@ class AppKitA1UiLibrary:
         """Argument notes for column.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
 
-        Child parameters, AK.mounts.views(...):
-            stretch: Weight of the free space along the stack axis, shared among
-                siblings with a positive weight; 0 or None means not weighted.
+        Child parameters, set with mount(mounts.views(...)):
+            stretch: An integer of 0 or more: weight of the free space along the stack
+                axis, shared among siblings with a positive weight; 0 or None means not
+                weighted. Also sets the child's axis hugging to 1 unless hugging is
+                given. An unweighted sibling keeps its size only if it has an intrinsic
+                size along the axis or size props; an editable text or a plain view does
+                not, so weight every expanding child or give it size props.
             hugging: 1 to 1000: how strongly the child resists growing beyond its
-                natural size along the stack axis; see LayoutPriority. None leaves it
-                unmanaged.
+                natural size along the stack axis; see
+                pyrolyze_appkit.layout.LayoutPriority. None, or leaving it out, leaves
+                it unmanaged; removing a value restores what the child had before the
+                backend first set it, overwriting any change made since.
             compression: 1 to 1000: how strongly the child resists shrinking below its
-                natural size along the stack axis; see LayoutPriority. None leaves it
-                unmanaged.
-            spacing_after: Points of space between this child and the next. None leaves
-                it unmanaged.
+                natural size along the stack axis; see
+                pyrolyze_appkit.layout.LayoutPriority. None, or leaving it out, leaves
+                it unmanaged; removing a value restores what the child had before the
+                backend first set it, overwriting any change made since.
+            spacing_after: A finite number of 0 or more: points of space between this
+                child and the next. None, or leaving it out, leaves it unmanaged;
+                removing a value restores AppKit's default spacing, overwriting any
+                change made since.
             visibility: 0 to 1000: how readily the stack detaches the child when space
                 runs out; 1000 never detaches and 0 is always detached; see
-                VisibilityPriority. None leaves it unmanaged.
+                pyrolyze_appkit.layout.VisibilityPriority. None, or leaving it out,
+                leaves it unmanaged; removing a value restores AppKit's default (never
+                detached), overwriting any change made since.
         """
         ...
 
@@ -109,18 +153,34 @@ class AppKitA1UiLibrary:
         """Argument notes for label.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
         """
         ...
 
@@ -140,33 +200,61 @@ class AppKitA1UiLibrary:
         """Argument notes for row.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
 
-        Child parameters, AK.mounts.views(...):
-            stretch: Weight of the free space along the stack axis, shared among
-                siblings with a positive weight; 0 or None means not weighted.
+        Child parameters, set with mount(mounts.views(...)):
+            stretch: An integer of 0 or more: weight of the free space along the stack
+                axis, shared among siblings with a positive weight; 0 or None means not
+                weighted. Also sets the child's axis hugging to 1 unless hugging is
+                given. An unweighted sibling keeps its size only if it has an intrinsic
+                size along the axis or size props; an editable text or a plain view does
+                not, so weight every expanding child or give it size props.
             hugging: 1 to 1000: how strongly the child resists growing beyond its
-                natural size along the stack axis; see LayoutPriority. None leaves it
-                unmanaged.
+                natural size along the stack axis; see
+                pyrolyze_appkit.layout.LayoutPriority. None, or leaving it out, leaves
+                it unmanaged; removing a value restores what the child had before the
+                backend first set it, overwriting any change made since.
             compression: 1 to 1000: how strongly the child resists shrinking below its
-                natural size along the stack axis; see LayoutPriority. None leaves it
-                unmanaged.
-            spacing_after: Points of space between this child and the next. None leaves
-                it unmanaged.
+                natural size along the stack axis; see
+                pyrolyze_appkit.layout.LayoutPriority. None, or leaving it out, leaves
+                it unmanaged; removing a value restores what the child had before the
+                backend first set it, overwriting any change made since.
+            spacing_after: A finite number of 0 or more: points of space between this
+                child and the next. None, or leaving it out, leaves it unmanaged;
+                removing a value restores AppKit's default spacing, overwriting any
+                change made since.
             visibility: 0 to 1000: how readily the stack detaches the child when space
                 runs out; 1000 never detaches and 0 is always detached; see
-                VisibilityPriority. None leaves it unmanaged.
+                pyrolyze_appkit.layout.VisibilityPriority. None, or leaving it out,
+                leaves it unmanaged; removing a value restores AppKit's default (never
+                detached), overwriting any change made since.
         """
         ...
 
@@ -187,18 +275,34 @@ class AppKitA1UiLibrary:
         """Argument notes for text.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
         """
         ...
 
@@ -220,18 +324,34 @@ class AppKitA1UiLibrary:
         """Argument notes for toggle.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
         """
         ...
 
@@ -250,17 +370,33 @@ class AppKitA1UiLibrary:
         """Argument notes for view.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
         """
         ...

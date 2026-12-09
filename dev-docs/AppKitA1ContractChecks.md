@@ -52,21 +52,23 @@ A1 recovery clears that partial native tree; the next successful render builds
 from the current accepted runtime result. Native identities are not preserved
 across this failure path. No rejected render candidate is deliberately applied.
 
-### Planned Seams (Not Proved)
+### Planned Seams (Proved)
 
 The [layout mounts design](AppKitLayoutMountsDesign.md) adds two engine
 override points and extends existing ones. The
-[layout mounts plan](AppKitLayoutMountsPlan.md) implements them. None of the
-rows below is proved. Each is pending the seam-map review required before A2.
-They do not change the proved rows above.
+[layout mounts plan](AppKitLayoutMountsPlan.md) implements them. The
+seam-map review, folded into the family's round-1
+[Safety review](AppKitLayoutMountsPlan-ReviewSafety.md) at `pyrolyze-appkit`
+`b48ee05` and core `988395f`, traced every core call path and proved each row
+below. They do not change the proved rows above.
 
 | Seam | Kind | Planned use | Status |
 | --- | --- | --- | --- |
-| `_resolve_child_mount` | New override; private core method in core `src/pyrolyze/backends/mountable_engine.py` | Validates `views` stack parameter values. The error names the child kind. Relies on every selector-resolution path calling it: `_flatten_native_mount_attachments` and the prepared list in `_try_incremental_mount_children` (both core `src/pyrolyze/backends/mountable_engine.py`), `direct_sync_children` (same file), and Direct create-time resolution (`_resolve_mount_point_for_create` in core `src/pyrolyze/runtime/direct.py`). | Pending the seam-map review; not proved |
-| `direct_remount_node` | New override; public Direct seam in core `src/pyrolyze/backends/mountable_engine.py` | Defers a remounted child's hugging and compression arrival until after its `on_mount` has run, using a per-node mark set. | Pending the seam-map review; not proved |
-| `_apply_child_mount_states` | Existing override (proved above for placement) | Gains stack values and size constraints, applied after placement. | Extension pending the seam-map review; not proved |
-| `_apply_mount_props`, `_apply_changed_props` | Existing overrides of core `src/pyrolyze/backends/mountable_engine.py` methods | Gain size-prop validation and records. | Extension pending the seam-map review; not proved |
-| `dispose`, `dispose_all` | Existing AppKit engine methods in `src/pyrolyze_appkit/native_host.py`; not core methods | Gain deactivation of backend constraints and removal of layout and size records. | Extension pending the seam-map review; not proved |
+| `_resolve_child_mount` | New override; private core method in core `src/pyrolyze/backends/mountable_engine.py` | Validates `views` stack parameter values. The error names the child kind. Relies on every selector-resolution path calling it: `_flatten_native_mount_attachments` and the prepared list in `_try_incremental_mount_children` (both core `src/pyrolyze/backends/mountable_engine.py`), `direct_sync_children` (same file), and Direct create-time resolution (`_resolve_mount_point_for_create` in core `src/pyrolyze/runtime/direct.py`). | Proved by the seam-map review (every resolution path validates before the stack changes; Direct create-time resolution always takes the no-selector branch) |
+| `direct_remount_node` | New override; public Direct seam in core `src/pyrolyze/backends/mountable_engine.py` | Defers a remounted child's hugging and compression arrival until after its `on_mount` has run, using a per-node mark set. | Proved by the seam-map review (only caller `_update_native_fiber`; parent sync, container, nested and root remounts and the raising path traced) |
+| `_apply_child_mount_states` | Existing override (proved above for placement) | Gains stack values and size constraints, applied after placement. | Extension proved by the seam-map review (all three core callers; arrangement changes outside the override are always followed by the parent's apply) |
+| `_apply_mount_props`, `_apply_changed_props` | Existing overrides of core `src/pyrolyze/backends/mountable_engine.py` methods | Gain size-prop validation and records. | Extension proved by the seam-map review (size props have no setter, so core never applies them itself) |
+| `dispose`, `dispose_all` | Existing AppKit engine methods in `src/pyrolyze_appkit/native_host.py`; not core methods | Gain deactivation of backend constraints and removal of layout and size records. | Extension proved by the seam-map review (records cleared in `finally`; leftover constraints only on detached views) |
 
 ## Manifest And Role Mapping
 

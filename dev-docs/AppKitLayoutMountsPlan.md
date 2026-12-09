@@ -163,7 +163,7 @@ separately and reported separately.
 **2026-12-10: L0 and L1 implemented, not committed, not reviewed.** Each step
 had its own implementer and a separate read-only checker that tried to break
 it. All five checks passed with minor findings only, which the lane owner
-fixed. Suite from this repository: 200 passed (78 before L1), no skips. Core
+fixed. Suite from this repository: 202 passed (78 before L1), no skips. Core
 `pyrolyze` is unchanged.
 
 | Step | Result |
@@ -239,3 +239,18 @@ environment, findings and next gate are in the
 [family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md). Suite: 345 passed,
 1 strict xfail for a core docstring gap. The design's Open Questions are
 answered there and in the design.
+
+**2026-12-10: family acceptance review, round 1, and remediation 1.** The
+dual review of `b48ee05` returned Consistency NO-GO (one P2) and Safety GO,
+and the Safety review's seam-map section proved the A1 Planned Seams rows.
+[Remediation plan 1](AppKitLayoutMountsPlan-RemPlan-1.md) documents the P2
+limitation (owner decision), corrects the generated documentation, adds
+native tests for the single-weight patterns and for removal after late
+arrival, and updates the documents. The engine code does not change. Suite:
+349 passed, 1 strict xfail. The checkpoint records the native and source-only
+split and the re-verdict state.
+
+**2026-12-10: family accepted.** Both re-verdicts of remediation 1 reported GO
+([Consistency](AppKitLayoutMountsPlan-ReviewConsistency-1.md),
+[Safety](AppKitLayoutMountsPlan-ReviewSafety-1.md)). The acceptance statement
+and follow-ups are in the [family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md).

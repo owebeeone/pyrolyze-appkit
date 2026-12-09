@@ -34,6 +34,8 @@ def child(kind, text, size):
         Ak.view(**size)
     elif kind == "label":
         Ak.label(value=text, **size)
+    elif kind == "text":
+        Ak.text(value=text, **size)
     else:
         Ak.button(title=text, **size)
 
@@ -484,6 +486,53 @@ def run_disposal(stack_kind: str, direct: bool) -> None:
         _close_scene(scene, held)
 
 
+def run_single_weight(direct: bool) -> None:
+    """One weighted child: the documented patterns that give it the free space.
+
+    With one weighted child there are no weight constraints; the child only gets
+    axis hugging 1. An unweighted sibling keeps its size only if it has an
+    intrinsic width or size props. An editable ``text`` has no intrinsic width,
+    so it is either held by size props or weighted too.
+    """
+    gutter = _gutter("row")
+    # 1. An unweighted label keeps its natural width; the weighted one takes the rest.
+    items = [("a", "label", "Alpha", {"stretch": 1}, {}), gutter, ("b", "label", "Beta", {}, {})]
+    scene = _open("single_weight", "row", items, direct)
+    held = []
+    try:
+        keys = ("a", "g", "b")
+        scene.bind(keys)
+        scene.check_stretch([("a", 1)])
+        b = scene.views["b"]
+        natural = b.intrinsicContentSize().width
+        assert natural > 0
+        # The stack lays out alignment rects; a label's frame reaches a couple of
+        # points past its content, so compare alignment widths.
+        widths = [scene.views[key].alignmentRectForFrame_(scene.views[key].frame()).size.width for key in keys]
+        assert abs(widths[2] - natural) <= _TOLERANCE, (widths, natural)
+        assert abs(widths[1] - _GUTTER) <= _TOLERANCE
+        assert abs(widths[0] - (_LENGTH - _GUTTER - natural)) <= _TOLERANCE, (widths, natural)
+
+        # 2. An unweighted text held by size props keeps that width.
+        held_width = 120.0
+        limit = {"min_width": held_width, "max_width": held_width}
+        scene.render([("c", "text", "one", {"stretch": 1}, {}), gutter, ("d", "text", "two", {}, limit)])
+        keys = ("c", "g", "d")
+        scene.bind(keys)
+        assert scene.views["c"].intrinsicContentSize().width < 0
+        scene.check_stretch([("c", 1)])
+        scene.check_lengths(keys, [_LENGTH - _GUTTER - held_width, _GUTTER, held_width])
+
+        # 3. Both texts weighted: the free space is shared 3:1.
+        scene.render([("c", "text", "one", {"stretch": 3}, {}), gutter,
+                      ("d", "text", "two", {"stretch": 1}, {"min_width": None, "max_width": None})])
+        scene.bind(keys)
+        held += scene.check_stretch([("c", 3), ("d", 1)])
+        scene.check_weights(("c", "d"), (3, 1))
+    finally:
+        _close_scene(scene, held)
+
+
 def _run_direct(call: str) -> None:
     env = dict(os.environ)
     env["PYROLYZE_RUNTIME_MODE"] = "direct"
@@ -528,3 +577,11 @@ def test_transactional_weighted_row_stays_inside_the_stack():
 
 def test_direct_weighted_row_stays_inside_the_stack():
     _run_direct("run_containment(direct=True)")
+
+
+def test_transactional_single_weight_patterns():
+    run_single_weight(direct=False)
+
+
+def test_direct_single_weight_patterns():
+    _run_direct("run_single_weight(direct=True)")

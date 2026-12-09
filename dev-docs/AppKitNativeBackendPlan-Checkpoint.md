@@ -52,3 +52,7 @@ explicit proof obligations; no release, version, or full catalog acceptance.
 
 The inherited core `uv.lock` remains excluded and unchanged. Review records
 and plan checkpoints are committed locally through GWZ; no push is authorized.
+
+Layout mounts family: accepted separately (see the
+[family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md)). Its placement
+tests are offered as A3 evidence; they are not A3 acceptance.

@@ -71,7 +71,7 @@ def _docstring(spec: UiWidgetSpec) -> list[str]:
     for mount_name, mount in spec.mount_points.items():
         params = [(param.name, param.doc) for param in mount.params if param.doc is not None]
         if params:
-            sections.append([f'        Child parameters, AK.mounts.{mount_name}(...):', *_doc_lines(params)])
+            sections.append([f'        Child parameters, set with mount(mounts.{mount_name}(...)):', *_doc_lines(params)])
     if not sections:
         return []
     lines = ['        """' + f'Argument notes for {spec.kind}.', '']

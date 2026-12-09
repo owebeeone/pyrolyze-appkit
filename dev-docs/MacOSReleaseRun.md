@@ -41,7 +41,8 @@ The remaining modules run on every platform and must keep passing.
 ## Setup on the Mac
 
 Use a workspace checkout at the commits under test: every member at the
-workspace lock, `pyrolyze` at or after `v0.1.0-rc.5`. If the checkout is the
+workspace lock, `pyrolyze` at or after `v0.1.3` (the layout mounts family needs the
+descriptor `doc` field). If the checkout is the
 same tree mounted from another machine, do not reuse a `.venv` created there.
 Create the environment outside the checkout:
 

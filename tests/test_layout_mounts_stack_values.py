@@ -191,6 +191,42 @@ def run_parameter_lifecycle(param: str, stack_kind: str, direct: bool) -> None:
     assert len(engine.stack_layouts) == 0
 
 
+def run_late_arrival_removal(direct: bool) -> None:
+    """Parameters that arrive after the app changed the native values, then leave.
+
+    Hugging and compression restore the value recorded on arrival (the app's).
+    Spacing and visibility have no recorded original: removal restores AppKit's
+    defaults, overwriting the app's values (design: Records).
+    """
+    ctrl = {"initial": ("row", (("a", {}), ("b", {})))}
+    root, errors = _mount("late_arrival", ctrl)
+    try:
+        _check_mode(root, direct)
+        layouts = root.host.engine.stack_layouts
+        stack = root.view
+        a = _views_by_name(stack)["a"]
+        a.setContentHuggingPriority_forOrientation_(300.0, _axis(stack))
+        a.setContentCompressionResistancePriority_forOrientation_(600.0, _axis(stack))
+        stack.setCustomSpacing_afterView_(20.0, a)
+        stack.setVisibilityPriority_forView_(600.0, a)
+
+        managed = {"hugging": 100.0, "compression": 900.0, "spacing_after": 10.0, "visibility": 900.0}
+        ctrl["set"](("row", (("a", managed), ("b", {}))))
+        assert errors == []
+        assert all(_close(_read(stack, a, param), value) for param, value in managed.items())
+
+        ctrl["set"](("row", (("a", {}), ("b", {}))))
+        assert errors == []
+        assert _close(_read(stack, a, "hugging"), 300.0)
+        assert _close(_read(stack, a, "compression"), 600.0)
+        assert _read(stack, a, "spacing_after") > 1e37  # NSStackViewSpacingUseDefault, not the app's 20
+        assert _close(_read(stack, a, "visibility"), 1000.0)  # MustHold, not the app's 600
+        assert layouts.child_record(a) is None
+    finally:
+        root.close()
+    assert errors == []
+
+
 # Child -> (spacing_after, visibility).
 _REORDER_VALUES = {"a": (4.0, 900.0), "b": (8.0, 800.0), "c": (16.0, 700.0)}
 
@@ -333,3 +369,11 @@ def test_transactional_disposal_drops_records(stack_kind):
 @pytest.mark.parametrize("stack_kind", ["row", "column"])
 def test_direct_disposal_drops_records(stack_kind):
     _run_direct(f"run_disposal({stack_kind!r}, direct=True)")
+
+
+def test_transactional_late_arrival_removal_restores():
+    run_late_arrival_removal(direct=False)
+
+
+def test_direct_late_arrival_removal_restores():
+    _run_direct("run_late_arrival_removal(direct=True)")

@@ -14,7 +14,7 @@ class AppKitA1UiLibrary:
     ROOT_MODULE: ClassVar[str] = 'AppKit'
     UI_INTERFACE = UiInterface(name='AppKitA1UiLibrary', owner=None, entries=frozendict({'view': UiInterfaceEntry(public_name='view', kind='view')}))
     WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
-        'view': UiWidgetSpec(kind='view', mounted_type_name='AppKit.NSView', constructor_params=frozendict({'frame': UiParamSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), default_repr='MISSING')}), props=frozendict({'frame': UiPropSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='frame', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True, doc=None), 'min_width': UiPropSpec(name='min_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum width in points. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. None removes the constraint.'), 'max_width': UiPropSpec(name='max_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum width in points. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. None removes the constraint.'), 'min_height': UiPropSpec(name='min_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum height in points. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. None removes the constraint.'), 'max_height': UiPropSpec(name='max_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum height in points. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. None removes the constraint.')}), methods=frozendict({}), child_policy=ChildPolicy.SINGLE, events=frozendict({}), mount_points=frozendict({'views': MountPointSpec(name='views', accepted_produced_type=TypeRef(expr='AppKit.NSView', value=None), params=(), min_children=0, max_children=1, apply_method_name=None, sync_method_name=None, place_method_name=None, append_method_name=None, detach_method_name=None, replay_kind=MountReplayKind.NONE, prefer_sync=False, mutation_policy=MountMutationPolicy.SYNC_PREFERRED, small_delta_threshold=8, apply_call_shape=None)}), default_child_mount_point_name='views', default_attach_mount_point_names=('views',), lifecycle=UiLifecycleSpec(mount_prop='on_mount', unmount_prop='on_unmount')),
+        'view': UiWidgetSpec(kind='view', mounted_type_name='AppKit.NSView', constructor_params=frozendict({'frame': UiParamSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), default_repr='MISSING')}), props=frozendict({'frame': UiPropSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='frame', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True, doc=None), 'min_width': UiPropSpec(name='min_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum width in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'max_width': UiPropSpec(name='max_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum width in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'min_height': UiPropSpec(name='min_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum height in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'max_height': UiPropSpec(name='max_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum height in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.')}), methods=frozendict({}), child_policy=ChildPolicy.SINGLE, events=frozendict({}), mount_points=frozendict({'views': MountPointSpec(name='views', accepted_produced_type=TypeRef(expr='AppKit.NSView', value=None), params=(), min_children=0, max_children=1, apply_method_name=None, sync_method_name=None, place_method_name=None, append_method_name=None, detach_method_name=None, replay_kind=MountReplayKind.NONE, prefer_sync=False, mutation_policy=MountMutationPolicy.SYNC_PREFERRED, small_delta_threshold=8, apply_call_shape=None)}), default_child_mount_point_name='views', default_attach_mount_point_names=('views',), lifecycle=UiLifecycleSpec(mount_prop='on_mount', unmount_prop='on_unmount')),
     })
     class mounts:
         views = MountSelector.named('views')
@@ -34,19 +34,35 @@ class AppKitA1UiLibrary:
         """Argument notes for view.
 
         Props:
-            min_width: Minimum width in points. Takes effect only while the view is
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_width: Maximum width in points. Takes effect only while the view is
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
                 arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            min_height: Minimum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
-            max_height: Maximum height in points. Takes effect only while the view is
-                arranged in a row or column; elsewhere it is recorded but has no effect.
-                None removes the constraint.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
         """
         call_native(UIElement)(kind='view', props={'frame': frame, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_mount': on_mount, 'on_unmount': on_unmount})
 
-GENERATION = 'e7b05e9f75420a85abfaa74bf0e20b6d2b9e1ac85e50ff38313fe4d2100994e4'
+GENERATION = '6f7232eb7bdf1121346975f150dae37358687ba2579bf59ffc633a4e4e74e19b'

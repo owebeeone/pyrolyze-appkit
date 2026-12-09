@@ -4,14 +4,22 @@
 `27f8e0019e09cdf42a008efa93e406f2fbe729c93a187ace2c6c66779804ca75` (on
 `pyrolyze-appkit` `fa53dfe`, core Pyrolyze `2fc0425`), after
 [the round-2 re-verdicts](AppKitLayoutMountsDesign-Checkpoint.md) reported GO
-on both axes. Only this status block changed after that hash. This accepts the
+on both axes. At acceptance, only this status block had changed after that hash. This accepts the
 design only. Two non-blocking P3 text corrections are carried into the family
 plan (see the checkpoint). Plan step L0.1 later revised the remount and
-stretch text to fold in those two P3s, pending a focused re-check of those two
-findings. Nothing here is implemented, and this document does
-not authorize implementation. The AppKit stack parameters and
-size props need a family plan and checkpoint under the
-[backend plan](AppKitNativeBackendPlan.md). This design needs no change to
+stretch text to fold in those two P3s, and the focused re-check of those two
+findings returned GO. The
+[family plan](AppKitLayoutMountsPlan.md) implemented this design in phases L0
+to L3 (`pyrolyze-appkit` `b48ee05`). Its acceptance review and remediation are
+recorded in the [family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md);
+the text changed after the accepted hash through plan step L0.1 (the two
+carried P3s, then the re-check's N-1 to N-3 corrections), the L2 corrections
+recorded in the plan's Progress (`dispose` and `dispose_all` named as AppKit's
+own methods; Direct create-time resolution gets no selectors under
+`with mount(...)`), the 2026-12-10 amendment below, and the family's
+remediation 1 ([RemPlan 1](AppKitLayoutMountsPlan-RemPlan-1.md)). The family
+was accepted after that remediation.
+Beyond the amendment's `doc` field, this design needs no change to
 core PyRolyze. It extends engine methods the AppKit engine already overrides
 and overrides two more core methods, all listed in
 [Where the backend hooks in](#where-the-backend-hooks-in). A core hook that the
@@ -51,7 +59,8 @@ Out of scope, each needing its own design:
   would fit the same backend-local approach.
 - Size props on the window root and on children of a plain `view`, which are
   placed by frame and autoresizing mask today.
-- Any change to core PyRolyze, including the optional hook in
+- Any change to core PyRolyze beyond the amendment's `doc` field below,
+  including the optional hook in
   [Findings](#findings-outside-this-design).
 - A layout vocabulary shared across backends.
 
@@ -65,7 +74,9 @@ library shows needs a place in the descriptors. Core `pyrolyze` 0.1.3, released
 separately, added an optional `doc` field (default `None`) to `UiPropSpec`
 and `MountParamSpec`, with no runtime effect. This design uses that field;
 `pyrolyze-appkit` requires `pyrolyze>=0.1.3`. No other core change is part of
-this design.
+this design. For that field only, the amendment supersedes the "no change to
+core" statements in the Status block, in Scope's out-of-scope list and in
+[Where the backend hooks in](#where-the-backend-hooks-in).
 
 ## Author View
 
@@ -112,14 +123,19 @@ updates the retained child in place. It never remounts the child.
 
 Every parameter is non-keyed and defaults to `None`. `None`, or leaving the
 parameter out, means "the backend does not manage this", which is not the same
-as "set it to AppKit's default". When a managed value becomes `None` again, the
-backend restores what the child had before the backend first changed it.
+as "set it to AppKit's default". When a managed `hugging` or `compression`
+becomes `None` again, the backend restores the value it recorded when the
+parameter arrived, which is what the child had before the backend first
+changed it. `spacing_after` and `visibility` have no recorded original:
+removing them restores AppKit's defaults (`NSStackViewSpacingUseDefault` and
+`MustHold`), overwriting any value the application set itself (see
+[Records](#records)).
 Selector values that do not name a parameter of the `views` mount point are
 rejected by core's existing selector check.
 
 | Parameter | Type | Valid values | What it does | Native call |
 | --- | --- | --- | --- | --- |
-| `stretch` | `int \| None` | an integer of 0 or more | The child takes free space along the stack axis in proportion to its weight among the siblings with a positive weight. `0` means not weighted, the same as `None`. See [Stretch](#stretch). | weight constraints |
+| `stretch` | `int \| None` | an integer of 0 or more | The child takes free space along the stack axis in proportion to its weight among the siblings with a positive weight. `0` means not weighted, the same as `None`. An unweighted sibling keeps its size only if it has an intrinsic size along the axis or size props. See [Stretch](#stretch). | weight constraints |
 | `hugging` | `float \| None` | a number from 1 to 1000 | How strongly the child resists growing beyond its natural size along the stack axis. Higher holds tighter. | `setContentHuggingPriority:forOrientation:` |
 | `compression` | `float \| None` | a number from 1 to 1000 | How strongly the child resists shrinking below its natural size along the stack axis. Higher resists more. | `setContentCompressionResistancePriority:forOrientation:` |
 | `spacing_after` | `float \| None` | a finite number, 0 or more | Points of space between this child and the next. | `setCustomSpacing:afterView:` on the stack |
@@ -193,6 +209,14 @@ and `max_height`, each `float | None`, with `None` meaning no constraint.
 Like other props, leaving a prop out of a later render keeps its value; only an
 explicit `None` removes it.
 
+The size constraints are required (priority 1000). In a root stack they can
+make the content larger than the window, which then clips it. The backend
+checks the minimum against the maximum within one view only, so conflicting
+sizes across nested views are resolved by AppKit without a diagnostic. The
+family's Safety review measured both (content 5000 points wide in a 480-point
+window; a child with `min_width=200` in a row with `max_width=150` came out
+146 wide). The generated size-prop documentation says so.
+
 They take effect while the view is an arranged child of a `row` or `column`.
 The stack has already turned the view's `translatesAutoresizingMaskIntoConstraints`
 off, so the backend never changes that flag. Anywhere else (the window root, or
@@ -261,9 +285,25 @@ constraints:
    width is still tied to it. Under `Fill`, a hugging up to 490 does not stop
    the weights.
 
-Children without a weight, including `stretch=0`, keep their intrinsic size or
-their size props. This matches Qt, where a stretch of 0 means the widget does
-not take extra space.
+Children without a weight, including `stretch=0`, keep their size only if they
+have an intrinsic size along the stack axis or size props. A child without an
+intrinsic size along the axis, such as an editable `text` (`NSTextField`) or a
+plain `view`, is not held. With two or more weighted children the weight
+constraints still divide the free space among them. With a single weighted
+child there are no weight constraints, only its hugging of 1, and hugging has
+nothing to act on for a sibling without an intrinsic size; which child takes
+the free space is then not determined and can change when the views are
+recreated (see [Native Facts](#native-facts-checked)). Two patterns work:
+
+- weight every child that should expand, for example `stretch=3` and
+  `stretch=1`, so the weight constraints divide the space; or
+- give each unweighted sibling size props, so it has a size to keep.
+
+This differs from Qt, where a stretch factor allocates the extra space
+explicitly and a stretch of 0 keeps the widget at its size hint. A backend
+rule that holds unweighted siblings at a preferred size is a follow-up under
+[Findings](#findings-outside-this-design). The `stretch` documentation in the
+generated library carries the precondition.
 
 The stretch set of a stack is rebuilt in one pass whenever the set of weighted
 children or any weight changes. All of the stack's old weight constraints are
@@ -307,7 +347,8 @@ methods, not core seams:
 | `_resolve_child_mount` | No, new (private) | Validate stack parameter values ([Validation](#validation)). |
 | `direct_remount_node` | No, new (public Direct seam) | Defer a remounted child's arrival until its `on_mount` has run ([Remount](#remount-and-on_mount)). |
 
-No core change is needed, and no other backend is affected. The two new
+Beyond the amendment's `doc` field, no core change is needed, and no other
+backend is affected. The two new
 override points must be added to the seam map in the
 [A1 contract checks](AppKitA1ContractChecks.md), which lists only
 `_apply_child_mount_states` as the placement seam today and requires the map
@@ -358,6 +399,13 @@ Spacing and visibility have no recorded originals: AppKit's values for a view
 that has just been arranged are always `NSStackViewSpacingUseDefault` and
 `MustHold`, and AppKit resets them whenever the view leaves the stack or is
 moved within it (checked below). Restoring them means writing those defaults.
+That holds when the parameter arrives together with the arrangement. When it
+arrives later, after the application set a custom spacing or visibility
+itself, removal still writes the defaults and overwrites the application's
+value. The design accepts this: the engine's reorder already resets custom
+spacing and visibility, so an application-set value would not survive a
+reorder either. Hugging and compression differ, because their originals are
+recorded on arrival.
 
 ### Effective values
 
@@ -516,10 +564,16 @@ All of this runs on the main thread, inside the engine's operation scope.
 - Every view kind gains the four size props, as `UiPropSpec` entries with
   `PropMode.CREATE_UPDATE`, annotation `float | None`, and no setter. Each
   sets `doc` to say it takes effect only inside a `row` or `column`.
-- The five stack parameters set `doc` to one line each from the table above.
+- The five stack parameters set `doc` to one line each, carrying the table's
+  valid values and meaning, the removal rule and, for `stretch`, the
+  precondition on unweighted siblings.
 - AppKit's generator writes a docstring into each generated method, in the
   group modules and in `facade.pyi`, from the `doc` of the kind's props, and
-  for `row` and `column` from the `doc` of their `views` parameters.
+  for `row` and `column` from the `doc` of their `views` parameters. The
+  docstrings are visible in `facade.pyi` to editors and type checkers. At
+  runtime the core compiler moves a `@pyrolyze` method's docstring into its
+  private body, so `help()` shows nothing; the family checkpoint records this
+  core defect and a strict xfail tracks it.
 - `_curated_generation.py` adds `MountParamSpec` to its closed descriptor
   vocabulary and to the generated module's imports, so `_literal` can emit it.
   The generated `mounts` class stays as `MountSelector.named('views')`, as in
@@ -564,6 +618,7 @@ reviewers re-ran the stretch, default and reset rows independently.
 | Weights 1:2 with labels, under both `GravityAreas` and `Fill`, with hugging lowered | Alignment widths 185 and 369, the exact ratio |
 | Labels under `GravityAreas` without lowered hugging | The 1:2 ratio holds, but the labels do not grow: 70, 46 and 136 points fill 252 of 600 |
 | Ratio constraint priority 490 to 999, on the 1:1 and 1:2 rows above | The same widths in every case tried |
+| A 600-point row, spacing 0, one weighted child (`stretch=1`), a 46-point gutter view and an unweighted third child (family Consistency review, PyObjC 13.1; no ambiguity reported) | Weighted `label`, unweighted `label`: 532.5, 46, 29.5. Weighted `label`, unweighted `text`: 33, 46, 525, so the text takes the space. Weighted `text`, unweighted `text`: 554, 46, 0 on a fresh mount, and 0, 46, 554 after a branch switch recreated the views. An editable `NSTextField` and a plain `NSView` have no intrinsic width (-1). Weighting both texts, or holding the unweighted one with size props, gives the documented widths. |
 | A 600-point row of three labels ("Alpha", "Beta", "Gamma", natural widths about 35, 28 and 47), weighted 1:1:1 at 490, hugging 1 on two and an explicit hugging on the third, stack spacing 0 (PyObjC 13.1). With the default spacing of 8 the shapes are the same but the widths are smaller. | `GravityAreas`: hugging 1 to 249 gives 200, 200, 200. Hugging 250 to 490 on any one label gives 47, 46, 47, filling 140 of 600. Above 490 on the third label, the same. Above 490 on the anchor (first) label gives 35, 34, 47. `Fill`: hugging 1 to 490 gives 200, 200, 200. Above 490 on the third label gives 277, 277, 46. Above 490 on the anchor gives 35, 34, 531. Values tried: 1, 2, 100, 200, 240, 249, 250, 251, 300, 490, 491, 750. Alignment widths. |
 
 The second-round Safety reviewer found the 501 to 749 overflow, and the lane
@@ -652,7 +707,7 @@ says otherwise.
 | `translatesAutoresizingMaskIntoConstraints` | Turned off only for views the backend constrains directly | Never changed by the backend; size props apply only to stack children, whose flag the stack already turned off | Turning it off on a frame-placed view breaks its geometry and cannot be undone cleanly (checked). |
 | Reorders | Re-apply indexed values (split) after order changes | Also re-apply spacing and visibility after any stack placement change | AppKit resets both on the engine's remove-and-insert reorder (checked). |
 | Stretch priority | Below `Required` | 490 | Below 500, where the stack keeps its children inside its bounds, so a weight never pushes a sibling out. It is also below compression resistance (750) and the window size. 749 was chosen first and overflowed (checked). |
-| `stretch=0` | Not covered | Accepted as not weighted | Matches Qt, so Qt-style `stretch=1 if expanded else 0` ports. |
+| `stretch=0` | Not covered | Accepted as not weighted | Matches Qt's spelling, so Qt-style `stretch=1 if expanded else 0` ports. Unlike Qt, an unweighted sibling without an intrinsic size is not held; see [Stretch](#stretch). |
 | Stack distribution | Open question | Unchanged | The weights hold under the default `GravityAreas` once hugging is lowered (checked). |
 | Named priorities | `AK.priority.high` | `pyrolyze_appkit.layout.LayoutPriority` and `VisibilityPriority` | The generated library has no constant namespaces, and the generator's vocabulary is closed. Two classes keep the two AppKit domains apart. |
 | Typed selector signatures | Generator emits them | Not in this design | Core selectors are untyped in every backend today. |
@@ -673,9 +728,10 @@ All three were settled by native tests in plan step L3.1
    holds after it returns.
 3. **Settled as designed.** The backend writes only when the value it applies
    changes and the live value differs. A change the application makes to a
-   managed value survives until the author changes that value. Removing the
-   parameter restores the original recorded on arrival, which overwrites the
-   application's change.
+   managed value survives until the author changes that value. Removing
+   `hugging` or `compression` restores the original recorded on arrival;
+   removing `spacing_after` or `visibility` restores AppKit's defaults. Either
+   way the application's change is overwritten.
 
 ## Later Containers
 
@@ -733,3 +789,13 @@ decisions. None blocks this design.
    inert there under this design. Suggested follow-up: map them to the
    window's `contentMinSize` and `contentMaxSize`, and decide how a plain `view`
    should constrain its child.
+6. **A single weighted child does not hold unweighted siblings without an
+   intrinsic size** (family Consistency review P2-1, resolved by documenting
+   the limitation, owner decision 2026-12-10). Observation: see
+   [Stretch](#stretch) and the single-weight row of
+   [Native Facts](#native-facts-checked). Impact: a two-column editor layout
+   with one `stretch=1` editor hides or squeezes a column unless the author
+   weights both or uses size props. Suggested follow-up: a design pass for a
+   backend rule that holds each unweighted sibling at a preferred size with a
+   constraint below 490, starting with what "preferred size" means for a view
+   with no intrinsic size. Not a blocker for this design.
