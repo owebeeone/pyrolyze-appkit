@@ -4,6 +4,10 @@ Window is host-owned and excluded from engine admission. Frame changes remount;
 title/value/checked/spacing are mutable. Orientation, button behavior and editing
 configuration belong to the role, not to caller-settable properties. The private
 engine owns ordered stack synchronization and single-child view placement.
+
+The demo catalog kinds (``_DEMO_KINDS``) follow the same shape; their props are
+setterless and applied by per-kind controllers in ``native_kinds``. See
+dev-docs/AppKitDemoCatalogAdditions.md.
 """
 
 from inspect import Parameter, Signature
@@ -43,6 +47,117 @@ _STACK_PARAMS = (
                                    'it unmanaged; removing a value restores AppKit\'s default (never detached), '
                                    'overwriting any change made since.'),
 )
+_ENABLED = ('enabled', 'bool', 'Whether the control accepts user input. Default True.')
+# Demo catalog kinds: (kind, native class, child policy, props, events). Their
+# props have no native setter, so core skips them; the AppKit engine applies them
+# through the kind's controller in native_kinds.py. Each event is
+# (name, native signal, handler payload annotation).
+_DEMO_KINDS = (
+    ('box', 'pyrolyze_appkit.native_kinds.AppKitBox', ChildPolicy.SINGLE, (
+        ('title', 'str', 'Title drawn on the box border; an empty title hides the title. Default empty.'),
+    ), ()),
+    ('code_view', 'AppKit.NSScrollView', ChildPolicy.NONE, (
+        ('value', 'str', 'The whole text. A changed value is applied as one undoable replacement of the '
+                         'differing middle, so the caret and scroll position survive. Default empty.'),
+        ('editable', 'bool', 'Whether the user can edit the text. Default True.'),
+        ('highlights', 'tuple[tuple[int, int, str], ...]',
+         'Full-width line backgrounds as (first_line, end_line, color): zero-based lines, end exclusive; '
+         'first_line equal to end_line draws a thin marker at that boundary. Color is #RRGGBB or #RRGGBBAA. '
+         'Default ().'),
+        ('top_line', 'int | None', 'Scroll so this zero-based line is the first visible line; applied when the '
+                                   'value changes. None leaves scrolling to the user. Default None.'),
+        ('font_size', 'float', 'Point size of the monospaced system font. Default 12.'),
+    ), (
+        ('on_edit', 'textDidChange:', 'str'),
+        ('on_scroll', 'NSViewBoundsDidChangeNotification', 'int'),
+        ('on_select_line', 'textViewDidChangeSelection:', 'int'),
+    )),
+    ('color_well', 'AppKit.NSColorWell', ChildPolicy.NONE, (
+        ('color', 'str', 'Selected color as #RRGGBB in sRGB. Default #000000.'),
+        ('style', 'str', "One of 'default', 'minimal' or 'expanded'; macOS 13 or later, else ignored. "
+                         "Default 'default'."),
+        _ENABLED,
+    ), (('on_change', 'activate:', 'str'),)),
+    ('date_picker', 'AppKit.NSDatePicker', ChildPolicy.NONE, (
+        ('value', 'datetime | None', 'Shown date and time as a naive local datetime or an aware datetime. '
+                                     'None leaves the current value. Default None.'),
+        ('style', 'str', "One of 'stepper' (text field and stepper), 'textual' or 'graphical' "
+                         "(calendar and clock). Default 'stepper'."),
+        ('elements', 'str', "One of 'date', 'time' or 'datetime'. Default 'datetime'."),
+        _ENABLED,
+    ), (('on_change', 'activate:', 'datetime'),)),
+    ('level', 'AppKit.NSLevelIndicator', ChildPolicy.NONE, (
+        ('value', 'float', 'Current level. Default 0.'),
+        ('min_value', 'float', 'Lowest level. Default 0.'),
+        ('max_value', 'float', 'Highest level. Default 5.'),
+        ('warning', 'float | None', 'Level from which the capacity styles draw the warning color. Default None.'),
+        ('critical', 'float | None', 'Level from which the capacity styles draw the critical color. '
+                                     'Default None.'),
+        ('style', 'str', "One of 'continuous', 'discrete', 'relevancy' or 'rating'. Default 'continuous'."),
+        ('editable', 'bool', 'Whether the user can set the level by clicking or dragging. Default False.'),
+        ('tick_marks', 'int', 'Number of tick marks below the indicator. Default 0.'),
+    ), (('on_change', 'activate:', 'float'),)),
+    ('paragraph', 'AppKit.NSTextField', ChildPolicy.NONE, (
+        ('value', 'str', 'Read-only text that wraps onto several lines. Default empty.'),
+        ('style', 'str', "Font: one of 'body', 'headline', 'title', 'large_title', 'caption', 'monospaced' "
+                         "or 'display' (large monospaced). Default 'body'."),
+        ('alignment', 'str', "One of 'left', 'center' or 'right'. Default 'left'."),
+        ('color', 'str | None', 'Text color as #RRGGBB or #RRGGBBAA; None uses the system label color. '
+                                'Default None.'),
+        ('wrap_width', 'float', 'Preferred wrapping width in points; 0 wraps at the width layout gives. '
+                                'Default 0.'),
+    ), ()),
+    ('path_control', 'AppKit.NSPathControl', ChildPolicy.NONE, (
+        ('path', 'str', 'Absolute file system path to show; empty shows nothing. Default empty.'),
+        ('style', 'str', "One of 'standard' (breadcrumb) or 'popup'. Default 'standard'."),
+        _ENABLED,
+    ), (('on_select', 'activate:', 'str'),)),
+    ('popup', 'AppKit.NSPopUpButton', ChildPolicy.NONE, (
+        ('items', 'tuple[str, ...]', 'Item titles in order; titles must be unique. Default ().'),
+        ('selected', 'str | None', 'Title of the selected item; None or an unknown title selects nothing. '
+                                   'Default None.'),
+        _ENABLED,
+    ), (('on_select', 'activate:', 'str'),)),
+    ('progress', 'AppKit.NSProgressIndicator', ChildPolicy.NONE, (
+        ('value', 'float | None', 'Progress from 0 to max_value; None shows an animated indeterminate '
+                                  'indicator. Default None.'),
+        ('max_value', 'float', 'Value of complete progress. Default 100.'),
+        ('style', 'str', "One of 'bar' or 'spinner'. Default 'bar'."),
+    ), ()),
+    ('segmented', 'AppKit.NSSegmentedControl', ChildPolicy.NONE, (
+        ('labels', 'tuple[str, ...]', 'Segment labels in order. Default ().'),
+        ('selected', 'int | None', 'Index of the selected segment; None selects none. Default None.'),
+        _ENABLED,
+    ), (('on_select', 'activate:', 'int'),)),
+    ('slider', 'AppKit.NSSlider', ChildPolicy.NONE, (
+        ('value', 'float', 'Current value. Default 0.'),
+        ('min_value', 'float', 'Lowest value. Default 0.'),
+        ('max_value', 'float', 'Highest value. Default 100.'),
+        ('circular', 'bool', 'Draw a circular knob, for example for an angle. Default False.'),
+        ('vertical', 'bool', 'Lay a linear slider out vertically. Default False.'),
+        ('tick_marks', 'int', 'Number of tick marks. Default 0.'),
+        ('snap', 'bool', 'Allow only tick mark values. Default False.'),
+        _ENABLED,
+    ), (('on_change', 'activate:', 'float'),)),
+    ('stepper', 'AppKit.NSStepper', ChildPolicy.NONE, (
+        ('value', 'float', 'Current value. Default 0.'),
+        ('min_value', 'float', 'Lowest value. Default 0.'),
+        ('max_value', 'float', 'Highest value. Default 100.'),
+        ('increment', 'float', 'Step per click. Default 1.'),
+        ('wraps', 'bool', 'Wrap around past either end. Default False.'),
+        _ENABLED,
+    ), (('on_change', 'activate:', 'float'),)),
+    ('switch', 'AppKit.NSSwitch', ChildPolicy.NONE, (
+        ('checked', 'bool', 'Whether the switch is on. Default False.'),
+        _ENABLED,
+    ), (('on_toggle', 'activate:', 'bool'),)),
+    ('token_field', 'AppKit.NSTokenField', ChildPolicy.NONE, (
+        ('tokens', 'tuple[str, ...]', 'Tokens in order. Default ().'),
+        ('placeholder', 'str', 'Text shown while there are no tokens. Default empty.'),
+        _ENABLED,
+    ), (('on_change', 'activate:', 'tuple[str, ...]'),)),
+)
+DEMO_KIND_NAMES = frozenset(entry[0] for entry in _DEMO_KINDS)
 # Size props take effect only inside a row or column. They have no native setter,
 # so core skips them; the AppKit engine applies them as constraints.
 _SIZE_NOTE = ('0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while '
@@ -65,7 +180,7 @@ def proof_specs():
     size_props = tuple(UiPropSpec(name, TypeRef('float | None'), PropMode.CREATE_UPDATE, doc=doc)
                        for name, doc in _SIZE_PROPS)
 
-    def spec(kind, native, props=(), events=(), children=ChildPolicy.NONE):
+    def spec(kind, native, props=(), events=(), children=ChildPolicy.NONE, module='AppKit.'):
         views = MountPointSpec(
             'views', TypeRef('AppKit.NSView'),
             params=stack_params if children is ChildPolicy.ORDERED else (),
@@ -76,7 +191,7 @@ def proof_specs():
         frame_prop = UiPropSpec('frame', TypeRef('tuple'), PropMode.CREATE_ONLY_REMOUNT,
                                 constructor_name='frame', affects_identity=True)
         return UiWidgetSpec(
-            kind, 'AppKit.' + native, frozendict(frame=frame),
+            kind, module + native, frozendict(frame=frame),
             frozendict((p.name, p) for p in (frame_prop, *props, *size_props)), frozendict(), children,
             frozendict((e.name, e) for e in events),
             frozendict(views=views) if container else frozendict(),
@@ -90,20 +205,34 @@ def proof_specs():
                           setter_kind=AccessorKind.METHOD, setter_name=setter,
                           getter_kind=AccessorKind.METHOD, getter_name=getter)
 
+    def role(name, annotation, doc):
+        return UiPropSpec(name, TypeRef(annotation), PropMode.CREATE_UPDATE, doc=doc)
+
+    demo = {
+        kind: spec(kind, native, tuple(role(*entry) for entry in props),
+                   tuple(UiEventSpec(name, signal, EventPayloadPolicy.FIRST_ARG) for name, signal, _ in events),
+                   children, module='')
+        for kind, native, children, props, events in _DEMO_KINDS
+    }
     return frozendict({
         'view': spec('view', 'NSView', children=ChildPolicy.SINGLE),
         'row': spec('row', 'NSStackView', (prop('spacing', 'setSpacing_', 'spacing', 'float'),),
                     children=ChildPolicy.ORDERED),
         'column': spec('column', 'NSStackView', (prop('spacing', 'setSpacing_', 'spacing', 'float'),),
                        children=ChildPolicy.ORDERED),
-        'button': spec('button', 'NSButton', (prop('title', 'setTitle_', 'title'),),
-                       (UiEventSpec('on_click', 'activate:'),)),
+        'button': spec('button', 'NSButton', (
+            prop('title', 'setTitle_', 'title'),
+            UiPropSpec('enabled', TypeRef('bool'), PropMode.CREATE_UPDATE,
+                       setter_kind=AccessorKind.METHOD, setter_name='setEnabled_',
+                       getter_kind=AccessorKind.METHOD, getter_name='isEnabled', doc=_ENABLED[2]),
+        ), (UiEventSpec('on_click', 'activate:'),)),
         'toggle': spec('toggle', 'NSButton', (
             prop('title', 'setTitle_', 'title'), prop('checked', 'setState_', 'state', 'bool'),
         ), (UiEventSpec('on_toggle', 'activate:', EventPayloadPolicy.FIRST_ARG),)),
         'label': spec('label', 'NSTextField', (prop('value', 'setStringValue_', 'stringValue'),)),
         'text': spec('text', 'NSTextField', (prop('value', 'setStringValue_', 'stringValue'),),
                      (UiEventSpec('on_edit', 'controlTextDidChange:', EventPayloadPolicy.FIRST_ARG),)),
+        **demo,
     })
 
 
@@ -140,13 +269,16 @@ def proof_signatures():
         'on_toggle': 'PyrolyzeHandler[[bool], None]',
         'on_edit': 'PyrolyzeHandler[[str], None]',
     }
+    payloads = {(kind, name): payload for kind, _, _, _, events in _DEMO_KINDS for name, _, payload in events}
     signatures = {}
     for kind, spec in proof_specs().items():
         params = [Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,
                             annotation=prop.annotation.expr + ' | MissingType')
                   for name, prop in spec.props.items()]
         params.extend(Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,
-                                annotation=handlers[name] + ' | None | MissingType')
+                                annotation=(handlers[name] if (kind, name) not in payloads
+                                            else f'PyrolyzeHandler[[{payloads[kind, name]}], None]')
+                                + ' | None | MissingType')
                       for name in spec.events)
         # Lifecycle handlers receive the mounted NSView; Any keeps generated source AppKit-free.
         params.extend(Parameter(name, Parameter.KEYWORD_ONLY, default=MISSING,

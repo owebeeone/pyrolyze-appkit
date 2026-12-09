@@ -42,12 +42,13 @@ def column(*, frame: tuple | MissingType = MISSING, spacing: float | MissingType
 
 @pyrolyze
 def button(*, frame: tuple | MissingType = MISSING, title: str | MissingType = MISSING,
+           enabled: bool | MissingType = MISSING,
            min_width: float | None | MissingType = MISSING, max_width: float | None | MissingType = MISSING,
            min_height: float | None | MissingType = MISSING, max_height: float | None | MissingType = MISSING,
            on_click: PyrolyzeHandler[[], None] | None | MissingType = MISSING,
            on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
            on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING):
-    call_native(UIElement)(kind='button', props={'frame': frame, 'title': title,
+    call_native(UIElement)(kind='button', props={'frame': frame, 'title': title, 'enabled': enabled,
                                                'min_width': min_width, 'max_width': max_width,
                                                'min_height': min_height, 'max_height': max_height,
                                                'on_click': on_click,

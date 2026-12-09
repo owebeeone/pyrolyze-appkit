@@ -20,11 +20,18 @@ from ._proof_manifest import proof_signatures, proof_specs
 
 _LIBRARY = 'AppKitA1UiLibrary'
 _FAMILIES = {'view': 'layouts', 'row': 'layouts', 'column': 'layouts',
-             'button': 'buttons', 'toggle': 'buttons', 'label': 'text', 'text': 'text'}
+             'button': 'buttons', 'toggle': 'buttons', 'label': 'text', 'text': 'text',
+             # Demo catalog kinds, in families of their own so the A1 groups keep their shape.
+             'box': 'containers', 'paragraph': 'display', 'progress': 'display', 'code_view': 'editors',
+             'popup': 'choices', 'segmented': 'choices', 'switch': 'choices',
+             'slider': 'values', 'stepper': 'values', 'level': 'values',
+             'date_picker': 'pickers', 'color_well': 'pickers', 'path_control': 'pickers',
+             'token_field': 'pickers'}
 _DESCRIPTORS = (MountParamSpec, MountPointSpec, TypeRef, UiEventSpec, UiLifecycleSpec, UiParamSpec, UiPropSpec,
                 UiWidgetSpec)
 _ENUMS = (AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountReplayKind, PropMode)
 _HEADER = '''from __future__ import annotations
+from datetime import datetime
 from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
@@ -122,7 +129,7 @@ def _offline_tools():
 
 
 def generate_curated_sources(*, maximum_kinds: int = 2) -> dict[str, str]:
-    """Emit seven role kinds, independent of their four native mounted targets."""
+    """Emit the role kinds, independent of their native mounted targets."""
     group_widget_kinds, generation_inventory_source, _ = _offline_tools()
     specs = proof_specs()
     signatures = proof_signatures()

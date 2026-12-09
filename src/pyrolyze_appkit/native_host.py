@@ -21,7 +21,7 @@ from pyrolyze.backends.mounts import mount_values_for
 from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
 
 from ._contracts import MainThreadBoundary
-from ._proof_manifest import proof_window_spec
+from ._proof_manifest import DEMO_KIND_NAMES, proof_window_spec
 from .generated_library import AppKitUiLibrary
 from .placement import (
     SIZE_PROPS, SizeLayouts, StackDefaults, StackLayouts, apply_stack_values, apply_stretch,
@@ -47,6 +47,25 @@ class _Target(NSObject):
             self.finish_editing(notification.object())
         except Exception as error:
             self.report_failure(error)
+
+
+# The prop each kind writes back after native editing; see ``update``. The demo
+# entries match each controller's ``value_prop``.
+_VALUE_PROPS = {'toggle': 'checked', 'text': 'value', 'code_view': 'value', 'color_well': 'color',
+                'date_picker': 'value', 'level': 'value', 'path_control': 'path', 'popup': 'selected',
+                'segmented': 'selected', 'slider': 'value', 'stepper': 'value', 'switch': 'checked',
+                'token_field': 'tokens'}
+
+
+def _controller_type(kind):
+    """The controller class of a demo catalog kind, else ``None``.
+
+    Controllers subclass AppKit classes, so they load on first use of a demo kind.
+    """
+    if kind not in DEMO_KIND_NAMES:
+        return None
+    from .native_kinds import KIND_CONTROLLERS
+    return KIND_CONTROLLERS[kind]
 
 
 def _stack_defaults():
@@ -79,6 +98,8 @@ class _AppKitEngine(MountableEngine):
         # arrivals step 3 deferred for it, name -> (stack, view, value).
         self._remount_marks = {}
         self._deferred_axis = {}
+        # Demo catalog kinds: id(native) -> the controller applying its props.
+        self.controllers = {}
         super().__init__(AppKitUiLibrary.WIDGET_SPECS, connect_event_signal=self.connect,
                          capture_placement=self._capture_native_placement,
                          restore_placement=self._restore_native_placement,
@@ -90,6 +111,9 @@ class _AppKitEngine(MountableEngine):
         # Track construction before setters/events can fail, including partial trees.
         native = self._mountable_type_for(spec)(frame=props.get('frame', ((0, 0), (240, 40))))
         self.objects[id(native)] = native
+        controller_type = _controller_type(spec.kind)
+        if controller_type is not None:
+            self.controllers[id(native)] = controller_type(native)
         if spec.kind == 'row':
             native.setOrientation_(AppKit.NSUserInterfaceLayoutOrientationHorizontal)
         elif spec.kind == 'column':
@@ -143,9 +167,9 @@ class _AppKitEngine(MountableEngine):
         node = self._event_nodes.get(id(mountable))
         if node is None:
             return
-        name = 'checked' if node.spec.kind == 'toggle' else 'value'
+        name = _VALUE_PROPS.get(node.spec.kind)
         if (
-            node.spec.kind in ('toggle', 'text')
+            name is not None
             and name in node.effective_props
             and node.element.props.get(name, MISSING) is not MISSING
         ):
@@ -157,8 +181,8 @@ class _AppKitEngine(MountableEngine):
         remount = super().direct_patch_props(node, kind, next_props)
         if not remount:
             # Native editing can change controlled values without changing element history.
-            name = 'checked' if node.spec.kind == 'toggle' else 'value'
-            if node.spec.kind in ('toggle', 'text') and next_props.get(name, MISSING) is not MISSING:
+            name = _VALUE_PROPS.get(node.spec.kind)
+            if name is not None and next_props.get(name, MISSING) is not MISSING:
                 self._apply_changed_props(node.mountable, node.spec, {name: next_props[name]})
         return remount
 
@@ -215,14 +239,17 @@ class _AppKitEngine(MountableEngine):
         checked = props.get('checked', MISSING)
         if spec.kind == 'toggle' and checked is not MISSING and type(checked) is not bool:
             raise TypeError('A1 toggle checked requires bool; mixed/integer states are unsupported')
+        controller_type = _controller_type(spec.kind)
+        if controller_type is not None:
+            controller_type.validate(props)
 
     def update(self, node, element, *, slot_id=None, call_site_id=None):
         self.boundary.assert_main_thread()
         self._validate_role_props(self._spec_for(element.kind), element.props)
         node = super().update(node, element, slot_id=slot_id, call_site_id=call_site_id)
         # Native editing can change controlled values without changing element history.
-        name = 'checked' if node.spec.kind == 'toggle' else 'value'
-        if node.spec.kind in ('toggle', 'text') and element.props.get(name, MISSING) is not MISSING:
+        name = _VALUE_PROPS.get(node.spec.kind)
+        if name is not None and element.props.get(name, MISSING) is not MISSING:
             self._apply_changed_props(node.mountable, node.spec, {name: element.props[name]})
         return node
 
@@ -278,7 +305,10 @@ class _AppKitEngine(MountableEngine):
             connection = engine.connections.get(key)
             if connection is None or connection[0] is not token:
                 return
-            if event.name == 'on_click':
+            controller = engine.controllers.get(key[0])
+            if controller is not None:
+                args = controller.payload(event.name, args)
+            elif event.name == 'on_click':
                 args = ()
             elif event.name == 'on_toggle':
                 args = (args[0].state() == AppKit.NSControlStateValueOn,)
@@ -304,6 +334,7 @@ class _AppKitEngine(MountableEngine):
         self._writing.add(id(native))
         try:
             super()._apply_mount_props(native, spec, props)
+            self._apply_controller_props(native, props)
         finally:
             self._writing.remove(id(native))
         self._set_size_props(native, sizes)
@@ -313,9 +344,16 @@ class _AppKitEngine(MountableEngine):
         self._writing.add(id(native))
         try:
             super()._apply_changed_props(native, spec, props)
+            self._apply_controller_props(native, props)
         finally:
             self._writing.remove(id(native))
         self._set_size_props(native, sizes)
+
+    def _apply_controller_props(self, native, props):
+        # Demo catalog props have no native setter; the kind's controller writes them.
+        controller = self.controllers.get(id(native))
+        if controller is not None:
+            controller.apply(props)
 
     def _merge_size_props(self, native, props):
         """The view's size props merged with ``props``, or ``None`` if unchanged.
@@ -347,9 +385,15 @@ class _AppKitEngine(MountableEngine):
             if engine is not None:
                 engine.boundary._report(error)
 
+        controller = self.controllers.get(id(native))
+        hub = None if controller is None else controller.connect(event.name, dispatch, report_failure)
+        if hub is not None:
+            # A code view's delegate and scroll observer route to each event's dispatcher.
+            self.connections[(id(native), event.name)] = (dispatch.token, hub, None)
+            return
         target.invoke = dispatch
         target.report_failure = report_failure
-        if event.name in ('on_click', 'on_toggle'):
+        if event.name in ('on_click', 'on_toggle') or controller is not None:
             previous = (native.target(), native.action())
             self.connections[(id(native), event.name)] = (dispatch.token, target, previous)
             native.setTarget_(target)
@@ -390,11 +434,15 @@ class _AppKitEngine(MountableEngine):
 
     def _disconnect_event(self, native, key, connection):
         _, target, previous = connection
-        if key[1] in ('on_click', 'on_toggle') and native.target() == target:
+        if previous is None:
+            controller = self.controllers.get(key[0])
+            if controller is not None:
+                controller.disconnect(key[1])
+        elif len(previous) == 2 and native.target() == target:
             # Restore action first so a failed target setter can be retried.
             native.setAction_(previous[1])
             native.setTarget_(previous[0])
-        elif key[1] == 'on_edit' and native.delegate() == target:
+        elif len(previous) == 1 and native.delegate() == target:
             native.setDelegate_(previous[0])
 
     def dispose(self, native):
@@ -417,6 +465,12 @@ class _AppKitEngine(MountableEngine):
                 errors.append(error)
             else:
                 self._retired_connections.pop(key)
+        controller = self.controllers.pop(id(native), None)
+        if controller is not None:
+            try:
+                controller.release()
+            except BaseException as error:
+                errors.append(error)
         try:
             parent = native.superview()
             if isinstance(parent, AppKit.NSStackView):
@@ -445,6 +499,7 @@ class _AppKitEngine(MountableEngine):
             # No record may leak into a rebuilt tree, even after a failure.
             self.stack_layouts.clear()
             self.size_layouts.clear()
+            self.controllers.clear()
         if errors:
             raise BaseExceptionGroup('AppKit tree disposal failed', errors)
 

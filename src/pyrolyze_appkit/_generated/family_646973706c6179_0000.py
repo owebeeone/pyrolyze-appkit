@@ -1,0 +1,137 @@
+#@pyrolyze
+from __future__ import annotations
+from datetime import datetime
+from typing import Any, ClassVar
+from frozendict import frozendict
+from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
+from pyrolyze.backends.model import (
+    AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountParamSpec,
+    MountPointSpec, MountReplayKind, PropMode, TypeRef, UiEventSpec,
+    UiInterface, UiInterfaceEntry, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
+)
+
+@ui_interface
+class AppKitA1UiLibrary:
+    ROOT_MODULE: ClassVar[str] = 'AppKit'
+    UI_INTERFACE = UiInterface(name='AppKitA1UiLibrary', owner=None, entries=frozendict({'paragraph': UiInterfaceEntry(public_name='paragraph', kind='paragraph'), 'progress': UiInterfaceEntry(public_name='progress', kind='progress')}))
+    WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({
+        'paragraph': UiWidgetSpec(kind='paragraph', mounted_type_name='AppKit.NSTextField', constructor_params=frozendict({'frame': UiParamSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), default_repr='MISSING')}), props=frozendict({'frame': UiPropSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='frame', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True, doc=None), 'value': UiPropSpec(name='value', annotation=TypeRef(expr='str', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Read-only text that wraps onto several lines. Default empty.'), 'style': UiPropSpec(name='style', annotation=TypeRef(expr='str', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc="Font: one of 'body', 'headline', 'title', 'large_title', 'caption', 'monospaced' or 'display' (large monospaced). Default 'body'."), 'alignment': UiPropSpec(name='alignment', annotation=TypeRef(expr='str', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc="One of 'left', 'center' or 'right'. Default 'left'."), 'color': UiPropSpec(name='color', annotation=TypeRef(expr='str | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Text color as #RRGGBB or #RRGGBBAA; None uses the system label color. Default None.'), 'wrap_width': UiPropSpec(name='wrap_width', annotation=TypeRef(expr='float', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Preferred wrapping width in points; 0 wraps at the width layout gives. Default 0.'), 'min_width': UiPropSpec(name='min_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum width in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'max_width': UiPropSpec(name='max_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum width in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'min_height': UiPropSpec(name='min_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum height in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'max_height': UiPropSpec(name='max_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum height in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.')}), methods=frozendict({}), child_policy=ChildPolicy.NONE, events=frozendict({}), mount_points=frozendict({}), default_child_mount_point_name=None, default_attach_mount_point_names=(), lifecycle=UiLifecycleSpec(mount_prop='on_mount', unmount_prop='on_unmount')),
+        'progress': UiWidgetSpec(kind='progress', mounted_type_name='AppKit.NSProgressIndicator', constructor_params=frozendict({'frame': UiParamSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), default_repr='MISSING')}), props=frozendict({'frame': UiPropSpec(name='frame', annotation=TypeRef(expr='tuple', value=None), mode=PropMode.CREATE_ONLY_REMOUNT, constructor_name='frame', setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=True, doc=None), 'value': UiPropSpec(name='value', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Progress from 0 to max_value; None shows an animated indeterminate indicator. Default None.'), 'max_value': UiPropSpec(name='max_value', annotation=TypeRef(expr='float', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Value of complete progress. Default 100.'), 'style': UiPropSpec(name='style', annotation=TypeRef(expr='str', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc="One of 'bar' or 'spinner'. Default 'bar'."), 'min_width': UiPropSpec(name='min_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum width in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'max_width': UiPropSpec(name='max_width', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum width in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'min_height': UiPropSpec(name='min_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Minimum height in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.'), 'max_height': UiPropSpec(name='max_height', annotation=TypeRef(expr='float | None', value=None), mode=PropMode.CREATE_UPDATE, constructor_name=None, setter_kind=None, setter_name=None, getter_kind=None, getter_name=None, affects_identity=False, doc='Maximum height in points. 0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while the view is arranged in a row or column; elsewhere it is recorded but has no effect. The constraint is required: in a root stack it can make content larger than the window, which clips it, and conflicting sizes across nested views are not checked. Leaving the prop out of a later render keeps the current value; None removes the constraint.')}), methods=frozendict({}), child_policy=ChildPolicy.NONE, events=frozendict({}), mount_points=frozendict({}), default_child_mount_point_name=None, default_attach_mount_point_names=(), lifecycle=UiLifecycleSpec(mount_prop='on_mount', unmount_prop='on_unmount')),
+    })
+    class mounts:
+        pass
+    @classmethod
+    @pyrolyze
+    def paragraph(
+        cls,
+        *,
+        frame: tuple | MissingType = MISSING,
+        value: str | MissingType = MISSING,
+        style: str | MissingType = MISSING,
+        alignment: str | MissingType = MISSING,
+        color: str | None | MissingType = MISSING,
+        wrap_width: float | MissingType = MISSING,
+        min_width: float | None | MissingType = MISSING,
+        max_width: float | None | MissingType = MISSING,
+        min_height: float | None | MissingType = MISSING,
+        max_height: float | None | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+    ):
+        """Argument notes for paragraph.
+
+        Props:
+            value: Read-only text that wraps onto several lines. Default empty.
+            style: Font: one of 'body', 'headline', 'title', 'large_title', 'caption',
+                'monospaced' or 'display' (large monospaced). Default 'body'.
+            alignment: One of 'left', 'center' or 'right'. Default 'left'.
+            color: Text color as #RRGGBB or #RRGGBBAA; None uses the system label color.
+                Default None.
+            wrap_width: Preferred wrapping width in points; 0 wraps at the width layout
+                gives. Default 0.
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
+                arranged in a row or column; elsewhere it is recorded but has no effect.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
+                arranged in a row or column; elsewhere it is recorded but has no effect.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+        """
+        call_native(UIElement)(kind='paragraph', props={'frame': frame, 'value': value, 'style': style, 'alignment': alignment, 'color': color, 'wrap_width': wrap_width, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_mount': on_mount, 'on_unmount': on_unmount})
+
+    @classmethod
+    @pyrolyze
+    def progress(
+        cls,
+        *,
+        frame: tuple | MissingType = MISSING,
+        value: float | None | MissingType = MISSING,
+        max_value: float | MissingType = MISSING,
+        style: str | MissingType = MISSING,
+        min_width: float | None | MissingType = MISSING,
+        max_width: float | None | MissingType = MISSING,
+        min_height: float | None | MissingType = MISSING,
+        max_height: float | None | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+    ):
+        """Argument notes for progress.
+
+        Props:
+            value: Progress from 0 to max_value; None shows an animated indeterminate
+                indicator. Default None.
+            max_value: Value of complete progress. Default 100.
+            style: One of 'bar' or 'spinner'. Default 'bar'.
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
+                arranged in a row or column; elsewhere it is recorded but has no effect.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
+                arranged in a row or column; elsewhere it is recorded but has no effect.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+        """
+        call_native(UIElement)(kind='progress', props={'frame': frame, 'value': value, 'max_value': max_value, 'style': style, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_mount': on_mount, 'on_unmount': on_unmount})
+
+GENERATION = '69a56b6d60d3c07c3e2a52b351b0c35c8ad6559fb1816779acce27a736dda625'

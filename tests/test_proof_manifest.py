@@ -7,13 +7,18 @@ import sys
 from pyrolyze.api import MISSING
 from pyrolyze.backends.model import ChildPolicy, EventPayloadPolicy, PropMode
 
+# The A1 role kinds; the demo catalog kinds are pinned in test_catalog_demo_kinds.py.
+_A1_KINDS = {'view', 'row', 'column', 'button', 'toggle', 'label', 'text'}
+_DEMO_KINDS = {'box', 'code_view', 'color_well', 'date_picker', 'level', 'paragraph', 'path_control',
+               'popup', 'progress', 'segmented', 'slider', 'stepper', 'switch', 'token_field'}
+
 
 def test_bounded_role_descriptors_and_signatures():
     from pyrolyze_appkit._proof_manifest import proof_signatures, proof_specs, proof_window_spec
 
     specs = proof_specs()
     signatures = proof_signatures()
-    assert set(specs) == {'view', 'row', 'column', 'button', 'toggle', 'label', 'text'}
+    assert set(specs) == _A1_KINDS | _DEMO_KINDS
     assert set(signatures) == set(specs) | {'window'}
     assert specs['view'].child_policy is ChildPolicy.SINGLE
     assert specs['view'].mount_points['views'].max_children == 1
@@ -59,7 +64,7 @@ def test_compiler_preserves_authored_role_signatures_and_owns_bodies():
     namespace = load_transformed_namespace(Path('tests/fixtures/native_form.py').read_text(),
                                            module_name='appkit_proof.signatures')
     signatures = proof_signatures()
-    for kind in proof_specs():
+    for kind in _A1_KINDS:
         author = namespace[kind]
         assert inspect.signature(author) == signatures[kind]
         body = inspect.signature(author._pyrolyze_meta._func)
@@ -147,7 +152,13 @@ def test_size_props_and_stack_params_carry_author_docs():
             assert '0 or more; a minimum may not exceed the maximum. Unset by default.' in doc
             assert 'Leaving the prop out of a later render keeps the current value' in doc
             assert 'larger than the window' in doc and 'not checked' in doc
-        assert all(prop.doc is None for name, prop in spec.props.items() if 'width' not in name and 'height' not in name)
+        if kind in _A1_KINDS:
+            # The A1 role props stay undocumented; button's later 'enabled' carries a note.
+            assert all(prop.doc is None for name, prop in spec.props.items()
+                       if 'width' not in name and 'height' not in name and name != 'enabled')
+        else:
+            assert spec.props['frame'].doc is None
+            assert all(prop.doc and '\n' not in prop.doc for name, prop in spec.props.items() if name != 'frame')
     for kind in ('row', 'column'):
         params = proof_specs()[kind].mount_points['views'].params
         assert all(p.doc and '\n' not in p.doc for p in params)

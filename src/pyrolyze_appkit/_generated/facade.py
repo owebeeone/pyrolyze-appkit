@@ -1,5 +1,6 @@
 """Private A1 generated facade; no native application entry."""
 from __future__ import annotations
+from datetime import datetime
 from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
@@ -19,7 +20,7 @@ class AppKitA1UiLibrary(metaclass=LazyUiLibraryMeta):
     ROOT_MODULE: ClassVar[str] = 'AppKit'
     _lazy_catalog = LazyLibraryCatalog(__package__, GENERATION, ENTRIES)
     WIDGET_SPECS: ClassVar[Mapping[str, UiWidgetSpec]] = _lazy_catalog
-    UI_INTERFACE = UiInterface(name='AppKitA1UiLibrary', owner=None, entries=frozendict({'button': UiInterfaceEntry(public_name='button', kind='button'), 'column': UiInterfaceEntry(public_name='column', kind='column'), 'label': UiInterfaceEntry(public_name='label', kind='label'), 'row': UiInterfaceEntry(public_name='row', kind='row'), 'text': UiInterfaceEntry(public_name='text', kind='text'), 'toggle': UiInterfaceEntry(public_name='toggle', kind='toggle'), 'view': UiInterfaceEntry(public_name='view', kind='view')}))
+    UI_INTERFACE = UiInterface(name='AppKitA1UiLibrary', owner=None, entries=frozendict({'box': UiInterfaceEntry(public_name='box', kind='box'), 'button': UiInterfaceEntry(public_name='button', kind='button'), 'code_view': UiInterfaceEntry(public_name='code_view', kind='code_view'), 'color_well': UiInterfaceEntry(public_name='color_well', kind='color_well'), 'column': UiInterfaceEntry(public_name='column', kind='column'), 'date_picker': UiInterfaceEntry(public_name='date_picker', kind='date_picker'), 'label': UiInterfaceEntry(public_name='label', kind='label'), 'level': UiInterfaceEntry(public_name='level', kind='level'), 'paragraph': UiInterfaceEntry(public_name='paragraph', kind='paragraph'), 'path_control': UiInterfaceEntry(public_name='path_control', kind='path_control'), 'popup': UiInterfaceEntry(public_name='popup', kind='popup'), 'progress': UiInterfaceEntry(public_name='progress', kind='progress'), 'row': UiInterfaceEntry(public_name='row', kind='row'), 'segmented': UiInterfaceEntry(public_name='segmented', kind='segmented'), 'slider': UiInterfaceEntry(public_name='slider', kind='slider'), 'stepper': UiInterfaceEntry(public_name='stepper', kind='stepper'), 'switch': UiInterfaceEntry(public_name='switch', kind='switch'), 'text': UiInterfaceEntry(public_name='text', kind='text'), 'toggle': UiInterfaceEntry(public_name='toggle', kind='toggle'), 'token_field': UiInterfaceEntry(public_name='token_field', kind='token_field'), 'view': UiInterfaceEntry(public_name='view', kind='view')}))
     class mounts:
         views = MountSelector.named('views')
     def __getattr__(self, name: str):

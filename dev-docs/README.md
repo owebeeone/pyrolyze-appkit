@@ -35,3 +35,6 @@ The [layout mounts family plan](AppKitLayoutMountsPlan.md) phases the
 implementation of that design. Phases L0 to L3 are implemented; the
 [family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md) records the evidence
 and the state of the family's acceptance review.
+
+The [demo catalog additions](AppKitDemoCatalogAdditions.md) record the kinds
+added for the grip-py-demo AppKit demos, with their props, events and known gaps.

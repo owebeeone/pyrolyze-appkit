@@ -1,5 +1,6 @@
 #@pyrolyze
 from __future__ import annotations
+from datetime import datetime
 from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
@@ -116,4 +117,4 @@ class AppKitA1UiLibrary:
         """
         call_native(UIElement)(kind='text', props={'frame': frame, 'value': value, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_edit': on_edit, 'on_mount': on_mount, 'on_unmount': on_unmount})
 
-GENERATION = '6f7232eb7bdf1121346975f150dae37358687ba2579bf59ffc633a4e4e74e19b'
+GENERATION = '69a56b6d60d3c07c3e2a52b351b0c35c8ad6559fb1816779acce27a736dda625'
