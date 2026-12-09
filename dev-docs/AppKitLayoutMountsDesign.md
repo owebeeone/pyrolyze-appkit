@@ -60,6 +60,13 @@ reference only: the design overrides existing core engine methods in the
 AppKit engine subclass, which the backend plan allows. `pyrolyze-qt6`, `pyrolyze-tk` and
 `pyrolyze-dearpygui` are reference only, and their behavior must not change.
 
+**Amendment (2026-12-10, owner decision):** the documentation the generated
+library shows needs a place in the descriptors. Core `pyrolyze` 0.1.3, released
+separately, added an optional `doc` field (default `None`) to `UiPropSpec`
+and `MountParamSpec`, with no runtime effect. This design uses that field;
+`pyrolyze-appkit` requires `pyrolyze>=0.1.3`. No other core change is part of
+this design.
+
 ## Author View
 
 The file compare layout: two editors share the width equally, and a 46-point
@@ -507,8 +514,12 @@ All of this runs on the main thread, inside the engine's operation scope.
   default for every parameter the author leaves out, and `None` provides it.
   `view` keeps a `views` mount point with no parameters.
 - Every view kind gains the four size props, as `UiPropSpec` entries with
-  `PropMode.CREATE_UPDATE`, annotation `float | None`, and no setter. Their
-  docstrings say they take effect inside a `row` or `column`.
+  `PropMode.CREATE_UPDATE`, annotation `float | None`, and no setter. Each
+  sets `doc` to say it takes effect only inside a `row` or `column`.
+- The five stack parameters set `doc` to one line each from the table above.
+- AppKit's generator writes a docstring into each generated method, in the
+  group modules and in `facade.pyi`, from the `doc` of the kind's props, and
+  for `row` and `column` from the `doc` of their `views` parameters.
 - `_curated_generation.py` adds `MountParamSpec` to its closed descriptor
   vocabulary and to the generated module's imports, so `_literal` can emit it.
   The generated `mounts` class stays as `MountSelector.named('views')`, as in
@@ -645,19 +656,26 @@ says otherwise.
 | Stack distribution | Open question | Unchanged | The weights hold under the default `GravityAreas` once hugging is lowered (checked). |
 | Named priorities | `AK.priority.high` | `pyrolyze_appkit.layout.LayoutPriority` and `VisibilityPriority` | The generated library has no constant namespaces, and the generator's vocabulary is closed. Two classes keep the two AppKit domains apart. |
 | Typed selector signatures | Generator emits them | Not in this design | Core selectors are untyped in every backend today. |
+| Author documentation | Not covered | `doc` on `UiPropSpec` and `MountParamSpec` (core 0.1.3), emitted as method docstrings by AppKit's generator | Descriptors had no place for notes; the owner chose a core field over an AppKit-only table so every backend can use it. |
 
 ## Open Questions
 
-1. Weights must yield to the stack's containment and to compression
-   resistance. The probes support 490 for both; the native tests settle it
-   before the stretch priority is fixed.
-2. How does `visibility` interact with `detachesHiddenViews`, which is on by
-   default? Probes show a detached weighted child stays arranged and keeps its
-   weight and custom spacing across detach and reattach. The native tests must
-   confirm that restoring `MustHold` brings it back.
-3. Should a value equal to the recorded original be written at all? This
-   design writes only when the live native value differs, which also respects
-   changes the application made in between.
+All three were settled by native tests in plan step L3.1
+(`tests/test_layout_mounts_acceptance.py`, macOS 26.6.2, PyObjC 13.1):
+
+1. **Settled: 490 stays.** Under squeeze, compression resistance (750) wins
+   over the 490 weights, and every arranged child stays inside the stack. One
+   further observation: compression resistance also wins over the window
+   size, so a root stack whose content is wider than the window grows past
+   it. That is ordinary AppKit behavior, not something the weights cause.
+2. **Settled.** Restoring `MustHold` (removing `visibility`) brings a child
+   detached at visibility 0 back into the stack, and a weighted child's ratio
+   holds after it returns.
+3. **Settled as designed.** The backend writes only when the value it applies
+   changes and the live value differs. A change the application makes to a
+   managed value survives until the author changes that value. Removing the
+   parameter restores the original recorded on arrival, which overwrites the
+   application's change.
 
 ## Later Containers
 

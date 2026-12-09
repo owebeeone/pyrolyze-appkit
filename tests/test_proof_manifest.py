@@ -133,3 +133,22 @@ def test_core_prop_application_skips_setterless_size_props():
     MountableEngine._apply_mount_props(Probe(), object(), spec, sizes)
     MountableEngine._apply_changed_props(Probe(), object(), spec, {**sizes, 'spacing': 4.0})
     assert applied == [(), ('spacing',)]
+
+
+def test_size_props_and_stack_params_carry_author_docs():
+    from pyrolyze_appkit._proof_manifest import proof_specs
+
+    for kind, spec in proof_specs().items():
+        for name in ('min_width', 'max_width', 'min_height', 'max_height'):
+            doc = spec.props[name].doc
+            bound, axis = name.split('_')
+            assert doc.startswith(f"{'Minimum' if bound == 'min' else 'Maximum'} {axis} in points.")
+            assert 'row or column' in doc and doc.endswith('None removes the constraint.')
+        assert all(prop.doc is None for name, prop in spec.props.items() if 'width' not in name and 'height' not in name)
+    for kind in ('row', 'column'):
+        params = proof_specs()[kind].mount_points['views'].params
+        assert all(p.doc and '\n' not in p.doc for p in params)
+        assert {p.name for p in params if 'None' in p.doc} == {p.name for p in params}
+        phrases = {'stretch': 'not weighted', 'hugging': 'growing', 'compression': 'shrinking',
+                   'spacing_after': 'next', 'visibility': 'detaches'}
+        assert all(phrases[p.name] in p.doc for p in params)

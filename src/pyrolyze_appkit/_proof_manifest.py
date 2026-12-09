@@ -18,18 +18,37 @@ from pyrolyze.backends.model import (
 
 # Per-child arrangement values on a row or column. Unkeyed, so they never change
 # child identity; the 'None' default lets an author leave any of them out.
-_STACK_PARAMS = (('stretch', 'int | None'), ('hugging', 'float | None'), ('compression', 'float | None'),
-                 ('spacing_after', 'float | None'), ('visibility', 'float | None'))
+# Each 'doc' is one line from the design's Stack Parameters table.
+_STACK_PARAMS = (
+    ('stretch', 'int | None', 'Weight of the free space along the stack axis, shared among siblings with a '
+                              'positive weight; 0 or None means not weighted.'),
+    ('hugging', 'float | None', '1 to 1000: how strongly the child resists growing beyond its natural size '
+                                'along the stack axis; see LayoutPriority. None leaves it unmanaged.'),
+    ('compression', 'float | None', '1 to 1000: how strongly the child resists shrinking below its natural '
+                                    'size along the stack axis; see LayoutPriority. None leaves it unmanaged.'),
+    ('spacing_after', 'float | None', 'Points of space between this child and the next. '
+                                      'None leaves it unmanaged.'),
+    ('visibility', 'float | None', '0 to 1000: how readily the stack detaches the child when space runs out; '
+                                   '1000 never detaches and 0 is always detached; see VisibilityPriority. None leaves it unmanaged.'),
+)
 # Size props take effect only inside a row or column. They have no native setter,
 # so core skips them; the AppKit engine applies them as constraints.
-_SIZE_PROPS = ('min_width', 'max_width', 'min_height', 'max_height')
+_SIZE_NOTE = ('Takes effect only while the view is arranged in a row or column; elsewhere it is recorded '
+              'but has no effect. None removes the constraint.')
+_SIZE_PROPS = (
+    ('min_width', 'Minimum width in points. ' + _SIZE_NOTE),
+    ('max_width', 'Maximum width in points. ' + _SIZE_NOTE),
+    ('min_height', 'Minimum height in points. ' + _SIZE_NOTE),
+    ('max_height', 'Maximum height in points. ' + _SIZE_NOTE),
+)
 
 
 def proof_specs():
     frame = UiParamSpec('frame', TypeRef('tuple'), 'MISSING')
-    stack_params = tuple(MountParamSpec(name, TypeRef(annotation), keyed=False, default_repr='None')
-                         for name, annotation in _STACK_PARAMS)
-    size_props = tuple(UiPropSpec(name, TypeRef('float | None'), PropMode.CREATE_UPDATE) for name in _SIZE_PROPS)
+    stack_params = tuple(MountParamSpec(name, TypeRef(annotation), keyed=False, default_repr='None', doc=doc)
+                         for name, annotation, doc in _STACK_PARAMS)
+    size_props = tuple(UiPropSpec(name, TypeRef('float | None'), PropMode.CREATE_UPDATE, doc=doc)
+                       for name, doc in _SIZE_PROPS)
 
     def spec(kind, native, props=(), events=(), children=ChildPolicy.NONE):
         views = MountPointSpec(

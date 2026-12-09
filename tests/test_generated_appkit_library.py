@@ -203,3 +203,54 @@ def test_generated_library_carries_size_props_and_stack_mount_params(generated_p
         assert tuple(p.name for p in params) == ('stretch', 'hugging', 'compression', 'spacing_after', 'visibility')
         assert all(p.keyed is False and p.default_repr == 'None' for p in params)
     assert facade.WIDGET_SPECS['view'].mount_points['views'].params == ()
+
+
+def _method_docstrings(source):
+    tree = ast.parse(source)
+    return {node.name: ast.get_docstring(node) for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+
+
+def test_generated_methods_carry_author_docs_from_spec_doc_fields():
+    sources = generate_curated_sources(maximum_kinds=2)
+    stub_docs = _method_docstrings(sources['facade.pyi'])
+    group_docs = {}
+    for name, source in sources.items():
+        if name.startswith('family_'):
+            group_docs.update(_method_docstrings(source))
+    assert set(stub_docs) == set(group_docs) == set(proof_specs())
+    assert stub_docs == group_docs
+    size_note = 'Takes effect only while the view is arranged in a row or column'
+    for kind in ('row', 'column', 'label'):
+        flat = ' '.join(stub_docs[kind].split())
+        for name in ('min_width', 'max_width', 'min_height', 'max_height'):
+            assert f'{name}: ' in flat
+        assert flat.count(size_note) == 4
+        assert 'None removes the constraint.' in flat
+        if kind == 'label':
+            assert 'AK.mounts.views' not in flat
+            continue
+        assert 'AK.mounts.views(...)' in flat
+        for param in proof_specs()[kind].mount_points['views'].params:
+            assert f'{param.name}: {param.doc}' in flat
+        assert 'see LayoutPriority' in flat and 'see VisibilityPriority' in flat
+    assert 'AK.mounts.views' not in ' '.join(stub_docs['view'].split())
+
+
+def test_spec_doc_fields_reach_the_loaded_catalog(generated_package):
+    package, _ = generated_package
+    facade = importlib.import_module(package + '.facade').AppKitA1UiLibrary
+    for kind in proof_specs():
+        props = facade.WIDGET_SPECS[kind].props
+        assert all(props[name].doc and 'row or column' in props[name].doc
+                   for name in ('min_width', 'max_width', 'min_height', 'max_height'))
+        assert props['frame'].doc is None
+    for kind in ('row', 'column'):
+        assert all(p.doc for p in facade.WIDGET_SPECS[kind].mount_points['views'].params)
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason='core compiler moves a @pyrolyze docstring into the private '
+                                       'transformed body, so the public method has no __doc__')
+def test_generated_method_docstring_is_visible_through_inspect(generated_package):
+    package, _ = generated_package
+    facade = importlib.import_module(package + '.facade').AppKitA1UiLibrary
+    assert 'min_width:' in (inspect.getdoc(facade.row) or '')

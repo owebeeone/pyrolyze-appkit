@@ -5,6 +5,7 @@ from hashlib import sha256
 from inspect import Parameter, Signature
 import json
 from pathlib import Path
+import textwrap
 
 from frozendict import frozendict
 from pyrolyze.api import MISSING
@@ -51,7 +52,35 @@ def _literal(value: object) -> str:
     raise TypeError(f'unsupported curated descriptor value: {type(value).__name__}')
 
 
-def _method(kind: str, signature: Signature, *, stub: bool = False) -> str:
+def _doc_lines(entries) -> list[str]:
+    lines = []
+    for name, doc in entries:
+        if type(doc) is not str or not doc.strip() or '\\' in doc or '"""' in doc or '\n' in doc:
+            raise ValueError(f'curated doc for {name!r} must be one plain line of text')
+        lines.extend(textwrap.wrap(f'{name}: {doc}', width=88, initial_indent='            ',
+                                   subsequent_indent='                ', break_on_hyphens=False))
+    return lines
+
+
+def _docstring(spec: UiWidgetSpec) -> list[str]:
+    """Author notes from each 'doc'; a kind with nothing documented gets no docstring."""
+    sections = []
+    props = [(name, prop.doc) for name, prop in spec.props.items() if prop.doc is not None]
+    if props:
+        sections.append(['        Props:', *_doc_lines(props)])
+    for mount_name, mount in spec.mount_points.items():
+        params = [(param.name, param.doc) for param in mount.params if param.doc is not None]
+        if params:
+            sections.append([f'        Child parameters, AK.mounts.{mount_name}(...):', *_doc_lines(params)])
+    if not sections:
+        return []
+    lines = ['        """' + f'Argument notes for {spec.kind}.', '']
+    for section in sections:
+        lines.extend([*section, ''])
+    return [*lines[:-1], '        """']
+
+
+def _method(kind: str, signature: Signature, spec: UiWidgetSpec, *, stub: bool = False) -> str:
     parameters = ['        cls,', '        *,']
     for param in signature.parameters.values():
         if param.kind is not Parameter.KEYWORD_ONLY or param.default is not MISSING or not isinstance(param.annotation, str):
@@ -60,7 +89,7 @@ def _method(kind: str, signature: Signature, *, stub: bool = False) -> str:
     lines = ['    @classmethod']
     if not stub:
         lines.append('    @pyrolyze')
-    lines.extend([f'    def {kind}(', *parameters, '    ):'])
+    lines.extend([f'    def {kind}(', *parameters, '    ):', *_docstring(spec)])
     if stub:
         lines.append('        ...')
     else:
@@ -108,7 +137,7 @@ def generate_curated_sources(*, maximum_kinds: int = 2) -> dict[str, str]:
         source += '    WIDGET_SPECS: ClassVar[frozendict[str, UiWidgetSpec]] = frozendict({\n'
         source += ''.join(f'        {kind!r}: {_literal(specs[kind])},\n' for kind in group.kinds) + '    })\n'
         source += _mounts(group.kinds, specs)
-        source += '\n'.join(_method(kind, signatures[kind]) for kind in group.kinds)
+        source += '\n'.join(_method(kind, signatures[kind], specs[kind]) for kind in group.kinds)
         sources[group.module_name + '.py'] = source
     sources['facade.py'] = (
         '"""Private A1 generated facade; no native application entry."""\n' + _HEADER
@@ -131,7 +160,7 @@ def generate_curated_sources(*, maximum_kinds: int = 2) -> dict[str, str]:
         + '    UI_INTERFACE: ClassVar[UiInterface]\n'
         + '    WIDGET_SPECS: ClassVar[Mapping[str, UiWidgetSpec]]\n'
         + _mounts(kinds, specs)
-        + '\n'.join(_method(kind, signatures[kind], stub=True) for kind in kinds)
+        + '\n'.join(_method(kind, signatures[kind], specs[kind], stub=True) for kind in kinds)
     )
     sources['__init__.py'] = (
         '"""Private A1 generated source proof; resolve definitions by group."""\n'

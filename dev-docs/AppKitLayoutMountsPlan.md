@@ -22,7 +22,10 @@ Deliverables:
   section, plus the tests this plan adds for the carried findings.
 
 Components that may change: `pyrolyze-appkit` only (source, tests, generated
-library, dev-docs).
+library, dev-docs). The one core change, the `doc` field on `UiPropSpec` and
+`MountParamSpec`, was made and released separately as `pyrolyze` 0.1.3 on the
+owner's instruction (2026-12-10); this family uses it and requires
+`pyrolyze>=0.1.3`.
 
 Reference only: core `pyrolyze`, at `2fc0425` or a later revision that keeps
 the call paths the design relies on; `pyrolyze-qt6`, `pyrolyze-tk`,
@@ -111,6 +114,7 @@ family passes review.
 
 | Step | Goal | Needs | Budget |
 | --- | --- | --- | --- |
+| L3.0 | Author documentation: set `doc` on the four size props and the five stack parameters; AppKit's generator emits method docstrings from them (group modules and `facade.pyi`); regenerate; require `pyrolyze>=0.1.3`. First confirm the compiler and generated-package admission accept a docstring in a generated `@pyrolyze` classmethod; if not, emit docstrings in `facade.pyi` only. | pyrolyze 0.1.3 | 150 |
 | L3.1 | Native tests for the open questions and the carried P3: compression resistance beats the 490 weights under squeeze; the 300-point containment row in a row and a column; restoring `MustHold` re-attaches a child detached with `detachesHiddenViews` on; a value is written only when the live value differs; the three-label `GravityAreas` case with one weighted child at hugging 249, 250, 490 and 491, with stack spacing 0; the `layout` constants against live AppKit. | L2.4, L2.5 | 300 |
 | L3.2 | Leak and teardown checks: no `pyrolyze.`-identified constraint stays active, and no record remains, after child removal, replacement, disposal of a stack with its children, and host teardown, in both modes. | L2.3, L2.4 | 200 |
 | L3.3 | The file compare layout from the design's Author View as the canonical compiled fixture: equal editors and a fixed 46-point gutter, retained across rerenders and a resize. | L2.4 | 150 |
@@ -183,9 +187,9 @@ Open points found during L1:
 - **Size-prop docstrings.** The design's Catalog section says the size props'
   docstrings say they take effect inside a `row` or `column`. `UiPropSpec`
   has no docstring field and the generator emits no docstrings, so the
-  generated surface cannot say it. Only a source comment records it. This
-  needs a design decision (accept, or a later generator change) before the L3
-  Surface review.
+  generated surface cannot say it. Only a source comment records it.
+  **Decided 2026-12-10:** the owner chose a core field. `pyrolyze` 0.1.3 adds
+  `doc` to `UiPropSpec` and `MountParamSpec`; L3.0 uses it.
 - **PyObjC version.** This checkout's `.venv` has PyObjC 13.1; the design's
   earlier native facts were probed with 12.2.2. The new `GravityAreas` row is
   tagged 13.1. L3.1 records the environment for every native result.
@@ -229,3 +233,9 @@ fails if the code is removed):
 Observed outside scope, not confirmed: in Direct Mode, the nested remount ran
 the inner label's `on_mount` on three native objects in one run. That is core
 behavior; it may be worth a separate look.
+
+**2026-12-10: L3.0 to L3.3 implemented, L3.4 recorded.** The results,
+environment, findings and next gate are in the
+[family checkpoint](AppKitLayoutMountsPlan-Checkpoint.md). Suite: 345 passed,
+1 strict xfail for a core docstring gap. The design's Open Questions are
+answered there and in the design.
