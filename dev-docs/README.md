@@ -25,5 +25,8 @@ layout behaviors become `mount(...)` parameters. It is analysis only and does
 not authorize implementation.
 
 The [layout mounts design](AppKitLayoutMountsDesign.md) turns that analysis
-into a detailed design for the stack parameters, the size props and the core
-mount value hook. It is not yet reviewed and does not authorize implementation.
+into a detailed design for the stack parameters and the size props. It is
+backend-local and needs no change to core PyRolyze, but adds two engine
+override points that the A1 seam map must record. The design is accepted after
+a dual review ([checkpoint](AppKitLayoutMountsDesign-Checkpoint.md)) and does
+not authorize implementation.
