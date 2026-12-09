@@ -188,3 +188,18 @@ def test_staging_command_never_overwrites_existing_generation(tmp_path):
     second = subprocess.run(command, env=env, capture_output=True, text=True)
     assert second.returncode != 0
     assert validate_generation(root) == identity
+
+
+def test_generated_library_carries_size_props_and_stack_mount_params(generated_package):
+    package, _ = generated_package
+    facade = importlib.import_module(package + '.facade').AppKitA1UiLibrary
+    sizes = ('min_width', 'max_width', 'min_height', 'max_height')
+    for kind in proof_specs():
+        parameters = inspect.signature(getattr(facade, kind)).parameters
+        assert all(parameters[name].annotation == 'float | None | MissingType' for name in sizes)
+        assert all(facade.WIDGET_SPECS[kind].props[name].setter_kind is None for name in sizes)
+    for kind in ('row', 'column'):
+        params = facade.WIDGET_SPECS[kind].mount_points['views'].params
+        assert tuple(p.name for p in params) == ('stretch', 'hugging', 'compression', 'spacing_after', 'visibility')
+        assert all(p.keyed is False and p.default_repr == 'None' for p in params)
+    assert facade.WIDGET_SPECS['view'].mount_points['views'].params == ()

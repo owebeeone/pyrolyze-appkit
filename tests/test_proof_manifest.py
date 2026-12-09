@@ -66,3 +66,70 @@ def test_compiler_preserves_authored_role_signatures_and_owns_bodies():
         assert tuple(body.parameters)[:2] == ('__pyr_ctx', '__pyr_dirty_state')
         assert tuple(body.parameters)[2:] == tuple(signatures[kind].parameters)
     assert 'window' not in namespace
+
+
+_SIZE_PROPS = ('min_width', 'max_width', 'min_height', 'max_height')
+_STACK_PARAMS = (('stretch', 'int | None'), ('hugging', 'float | None'), ('compression', 'float | None'),
+                 ('spacing_after', 'float | None'), ('visibility', 'float | None'))
+
+
+def test_every_view_kind_has_setterless_size_props():
+    from pyrolyze_appkit._proof_manifest import proof_signatures, proof_specs
+
+    signatures = proof_signatures()
+    for kind, spec in proof_specs().items():
+        for name in _SIZE_PROPS:
+            prop = spec.props[name]
+            assert prop.mode is PropMode.CREATE_UPDATE
+            assert prop.annotation.expr == 'float | None'
+            assert (prop.setter_kind, prop.setter_name, prop.getter_kind, prop.constructor_name) == (None,) * 4
+            assert name not in spec.constructor_params
+            parameter = signatures[kind].parameters[name]
+            assert parameter.default is MISSING
+            assert parameter.annotation == 'float | None | MissingType'
+    assert not set(_SIZE_PROPS) & set(signatures['window'].parameters)
+
+
+def test_stack_views_mount_point_carries_unkeyed_optional_params():
+    from pyrolyze_appkit._proof_manifest import proof_specs
+
+    specs = proof_specs()
+    for kind in ('row', 'column'):
+        params = specs[kind].mount_points['views'].params
+        assert tuple((p.name, p.annotation.expr) for p in params) == _STACK_PARAMS
+        assert all(p.keyed is False and p.default_repr == 'None' for p in params)
+        assert specs[kind].mount_points['views'].instance_key({}) == ('views',)
+    assert specs['view'].mount_points['views'].params == ()
+
+
+def test_core_selector_check_accepts_omitted_and_rejects_unknown_views_params():
+    from pyrolyze.backends.mountable_engine import MountableEngine
+    from pyrolyze_appkit._proof_manifest import proof_specs
+
+    check = MountableEngine._selector_values_satisfy_mount_point
+    specs = proof_specs()
+    stack = specs['row'].mount_points['views']
+    assert check(None, stack, {})
+    assert check(None, stack, {'stretch': 1, 'hugging': None})
+    assert check(None, stack, dict.fromkeys(name for name, _ in _STACK_PARAMS))
+    assert not check(None, stack, {'stretch': 1, 'weight': 2})
+    assert not check(None, stack, {'strech': 1})
+    assert check(None, specs['view'].mount_points['views'], {})
+    assert not check(None, specs['view'].mount_points['views'], {'stretch': 1})
+
+
+def test_core_prop_application_skips_setterless_size_props():
+    from pyrolyze.backends.mountable_engine import MountableEngine
+    from pyrolyze_appkit._proof_manifest import proof_specs
+
+    applied = []
+
+    class Probe:
+        def _apply_props(self, mountable, pending):
+            applied.append(tuple(prop.name for prop, _ in pending))
+
+    spec = proof_specs()['row']
+    sizes = dict.fromkeys(_SIZE_PROPS, 10.0)
+    MountableEngine._apply_mount_props(Probe(), object(), spec, sizes)
+    MountableEngine._apply_changed_props(Probe(), object(), spec, {**sizes, 'spacing': 4.0})
+    assert applied == [(), ('spacing',)]

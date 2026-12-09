@@ -4,7 +4,7 @@ from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
 from pyrolyze.backends.model import (
-    AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy,
+    AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountParamSpec,
     MountPointSpec, MountReplayKind, PropMode, TypeRef, UiEventSpec,
     UiInterface, UiInterfaceEntry, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )

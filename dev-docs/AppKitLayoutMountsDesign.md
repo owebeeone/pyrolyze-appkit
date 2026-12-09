@@ -6,12 +6,14 @@
 [the round-2 re-verdicts](AppKitLayoutMountsDesign-Checkpoint.md) reported GO
 on both axes. Only this status block changed after that hash. This accepts the
 design only. Two non-blocking P3 text corrections are carried into the family
-plan (see the checkpoint). Nothing here is implemented, and this document does
+plan (see the checkpoint). Plan step L0.1 later revised the remount and
+stretch text to fold in those two P3s, pending a focused re-check of those two
+findings. Nothing here is implemented, and this document does
 not authorize implementation. The AppKit stack parameters and
 size props need a family plan and checkpoint under the
 [backend plan](AppKitNativeBackendPlan.md). This design needs no change to
-core PyRolyze. It overrides existing core engine methods in the AppKit engine:
-three it already overrides and two new ones, listed in
+core PyRolyze. It extends engine methods the AppKit engine already overrides
+and overrides two more core methods, all listed in
 [Where the backend hooks in](#where-the-backend-hooks-in). A core hook that the
 first revision required is now an optional proposal under
 [Findings](#findings-outside-this-design).
@@ -238,8 +240,15 @@ constraints:
    weight constraints.
 2. **Hugging.** A weighted child whose `hugging` parameter is `None` gets axis
    hugging 1, so it can grow beyond its intrinsic size. An explicit `hugging`
-   value wins; a value above 490 also beats the weights, so that child keeps
-   its natural size.
+   value wins. Under the shipped `GravityAreas` distribution, an explicit
+   hugging from 250 to 490 on one weighted child stops every weighted sibling
+   from growing. The weights then hold all of them near the widest one's
+   natural size, and the free space stays empty. Below 250 the weights still
+   share out the free space (checked below). Above 490, under either
+   distribution, the explicit hugging beats the weights and that child keeps
+   its natural size. If it is the anchor c1, a sibling that can shrink to its
+   width is still tied to it. Under `Fill`, a hugging up to 490 does not stop
+   the weights.
 
 Children without a weight, including `stretch=0`, keep their intrinsic size or
 their size props. This matches Qt, where a stretch of 0 means the widget does
@@ -275,13 +284,15 @@ Each call receives the parent's child nodes in final order and the new
 `mount_values`. That is all the backend needs: it compares the new values with
 its own records, so it does not depend on `old_mount_states`.
 
-The backend uses these core engine methods:
+The backend uses these engine methods. All but `dispose` and `dispose_all` are
+core `MountableEngine` methods; those two are the AppKit engine's own disposal
+methods, not core seams:
 
 | Seam | Already overridden by AppKit | Use |
 | --- | --- | --- |
 | `_apply_child_mount_states` | Yes | Placement, then stack values, then size constraints. |
 | `_apply_mount_props`, `_apply_changed_props` | Yes | Size props, validated and recorded. |
-| `dispose`, `dispose_all` | Yes | Deactivate backend constraints and drop records. |
+| `dispose`, `dispose_all` | AppKit's own methods | Deactivate backend constraints and drop records. |
 | `_resolve_child_mount` | No, new (private) | Validate stack parameter values ([Validation](#validation)). |
 | `direct_remount_node` | No, new (public Direct seam) | Defer a remounted child's arrival until its `on_mount` has run ([Remount](#remount-and-on_mount)). |
 
@@ -413,18 +424,26 @@ To give both modes the same result, the AppKit engine overrides
 `direct_remount_node` and defers the hugging and compression arrival of the
 remounted child until after `on_mount`:
 
-1. Before calling core's method, the engine marks the node being remounted.
-   Core replaces the node's native object in place, so the node is the same
-   object before and after.
-2. While the mark is set, step 3 of the parent's apply skips recording and
-   writing hugging and compression for that node's new view. Everything else
-   (placement, spacing, visibility, stretch, size constraints) runs as usual.
-3. After core's method returns, `on_mount` has fired. The engine clears the
-   mark and runs the normal arrival for hugging and compression on the new
-   view: read the live value as the original, then write the effective value
-   if it differs.
-4. If core's method raises, the engine clears the mark and re-raises. The
-   error is a native fault, so the root is retired anyway.
+1. The engine holds the remount marks as a set of nodes. Before calling
+   core's method, it adds the node being remounted to the set. Core replaces
+   the node's native object in place, so the node is the same object before
+   and after.
+2. While a node is in the set, step 3 of the parent's apply skips recording
+   and writing hugging and compression for that node's new view, and notes
+   which of the two values it skipped. Everything else (placement, spacing,
+   visibility, stretch, size constraints) runs as usual.
+3. The engine discards the node from the set in a `finally` block, so the
+   mark is cleared whether core's method returns or raises. If it raises, the
+   error propagates. It is a native fault, so the root is retired anyway.
+4. After core's method returns, `on_mount` has fired. For each of hugging and
+   compression that step 3 skipped for that node, the engine runs the normal
+   arrival on the new view: read the live value and record it as the
+   original, then write the effective value if it differs. A value that step
+   3 did not skip is left alone.
+
+Because each remount adds and discards only its own node, a nested remount
+inside `after_swap` is safe. It cannot clear the outer node's mark, so the
+outer child never records the backend's own value as its original.
 
 Both modes then record the value `on_mount` left as the original, whatever it
 is, including a value equal to the one the backend applies. Both end with the
@@ -530,6 +549,7 @@ reviewers re-ran the stretch, default and reset rows independently.
 | Weights 1:2 with labels, under both `GravityAreas` and `Fill`, with hugging lowered | Alignment widths 185 and 369, the exact ratio |
 | Labels under `GravityAreas` without lowered hugging | The 1:2 ratio holds, but the labels do not grow: 70, 46 and 136 points fill 252 of 600 |
 | Ratio constraint priority 490 to 999, on the 1:1 and 1:2 rows above | The same widths in every case tried |
+| A 600-point row of three labels ("Alpha", "Beta", "Gamma", natural widths about 35, 28 and 47), weighted 1:1:1 at 490, hugging 1 on two and an explicit hugging on the third (PyObjC 13.1) | `GravityAreas`: hugging 1 to 249 gives 200, 200, 200. Hugging 250 to 490 on any one label gives 47, 46, 47, filling 140 of 600. Above 490 on the third label, the same. Above 490 on the anchor (first) label gives 35, 34, 47. `Fill`: hugging 1 to 490 gives 200, 200, 200. Above 490 on the third label gives 277, 277, 46. Above 490 on the anchor gives 35, 34, 531. Values tried: 1, 2, 100, 200, 240, 249, 250, 251, 300, 490, 491, 750. Alignment widths. |
 
 The second-round Safety reviewer found the 501 to 749 overflow, and the lane
 owner reproduced it. The native tests must confirm that compression
@@ -575,6 +595,15 @@ says otherwise.
   1 on a weighted child, and 750 with an explicit `hugging=750`; after a forced
   remount and removal of the parameter, the live value is 1 and 750
   respectively, in both modes;
+- Direct Mode only: a weighted container and its weighted child remounted in
+  the same render, so the child's remount nests inside the container's
+  `after_swap`; after the parameter is removed, the child's live hugging is
+  its pre-stretch value, not 1;
+- the three-label row from [Native Facts](#native-facts-checked) under the
+  shipped `GravityAreas` distribution, weighted 1:1:1 with an explicit hugging
+  on one label: below 250 the widths are equal and fill the row; at 250, at
+  490 and above 490 the widths match the measured ones and the free space
+  stays empty;
 - size props on a stack child: constraints active while arranged, updated on
   change, dropped on `None` and on removal;
 - size props on the window root and on a plain `view` child: no constraint is
@@ -644,8 +673,13 @@ decisions. None blocks this design.
    grouped by gravity rather than filling the stack. It is AppKit's default,
    and the kinds never set another. Weighted stretch works either way, but
    authors may expect `Fill`. Impact: layouts without stretch may not fill the
-   window. Suggested follow-up: decide whether to expose `distribution` as a
-   container prop or default the kinds to `Fill`.
+   window. Evidence: under `GravityAreas`, an explicit hugging of 250 or more
+   on one weighted child stops all its weighted siblings from growing. In a
+   600-point row of three labels weighted 1:1:1, the widths were 47, 46 and 47
+   instead of 200 each. Under `Fill` the same row keeps 200 each until the
+   hugging passes 490 (see [Native Facts](#native-facts-checked)). Suggested
+   follow-up: decide whether to expose `distribution` as a container prop or
+   default the kinds to `Fill`.
 2. **Mount selectors are untyped.** `MountSelector.__call__(**values)` accepts
    any names. They are checked only at reconcile time, and editors cannot offer
    the parameters. This is true of every backend. Suggested follow-up: typed

@@ -11,17 +11,30 @@ from inspect import Parameter, Signature
 from frozendict import frozendict
 from pyrolyze.api import MISSING
 from pyrolyze.backends.model import (
-    AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountPointSpec, PropMode,
-    TypeRef, UiEventSpec, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
+    AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountParamSpec, MountPointSpec,
+    PropMode, TypeRef, UiEventSpec, UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
+
+
+# Per-child arrangement values on a row or column. Unkeyed, so they never change
+# child identity; the 'None' default lets an author leave any of them out.
+_STACK_PARAMS = (('stretch', 'int | None'), ('hugging', 'float | None'), ('compression', 'float | None'),
+                 ('spacing_after', 'float | None'), ('visibility', 'float | None'))
+# Size props take effect only inside a row or column. They have no native setter,
+# so core skips them; the AppKit engine applies them as constraints.
+_SIZE_PROPS = ('min_width', 'max_width', 'min_height', 'max_height')
 
 
 def proof_specs():
     frame = UiParamSpec('frame', TypeRef('tuple'), 'MISSING')
+    stack_params = tuple(MountParamSpec(name, TypeRef(annotation), keyed=False, default_repr='None')
+                         for name, annotation in _STACK_PARAMS)
+    size_props = tuple(UiPropSpec(name, TypeRef('float | None'), PropMode.CREATE_UPDATE) for name in _SIZE_PROPS)
 
     def spec(kind, native, props=(), events=(), children=ChildPolicy.NONE):
         views = MountPointSpec(
             'views', TypeRef('AppKit.NSView'),
+            params=stack_params if children is ChildPolicy.ORDERED else (),
             max_children=1 if children is ChildPolicy.SINGLE else None,
             mutation_policy=MountMutationPolicy.SYNC_PREFERRED,
         )
@@ -30,7 +43,7 @@ def proof_specs():
                                 constructor_name='frame', affects_identity=True)
         return UiWidgetSpec(
             kind, 'AppKit.' + native, frozendict(frame=frame),
-            frozendict((p.name, p) for p in (frame_prop, *props)), frozendict(), children,
+            frozendict((p.name, p) for p in (frame_prop, *props, *size_props)), frozendict(), children,
             frozendict((e.name, e) for e in events),
             frozendict(views=views) if container else frozendict(),
             'views' if container else None,

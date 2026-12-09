@@ -81,7 +81,7 @@ Milestone: values can be named, validated and published without AppKit.
 | --- | --- | --- | --- |
 | L1.1 | `pyrolyze_appkit.layout`: the two constant classes. Framework-free test that the module imports without AppKit. The native check of the values against AppKit is in L3.1. | `src/pyrolyze_appkit/layout.py`, a test | 80 |
 | L1.2 | Pure validation in `placement.py`: one function for a `views` parameter mapping (ranges, `bool` rejected, `stretch=0` accepted, finite numbers, message with the child kind), and one for a merged size-prop set (negative, non-finite, min greater than max per axis). Framework-free tests for every bound, `True`/`False` on all five parameters, the `label` and `text` messages, and the sparse `min_width` case. | `src/pyrolyze_appkit/placement.py`, a test | 250 |
-| L1.3 | Catalog and generation: five `MountParamSpec` entries on the `views` mount point of `row` and `column`; four size `UiPropSpec` entries on every kind, with no setter; `MountParamSpec` added to the generator's closed vocabulary and imports; regenerate the library and its README. Tests: generated-library signatures show the size props; core's selector check rejects an unknown `views` parameter. | `_proof_manifest.py`, `_curated_generation.py`, `_generated/`, tests | 200 |
+| L1.3 | Catalog and generation: five `MountParamSpec` entries on the `views` mount point of `row` and `column`; four size `UiPropSpec` entries on every kind, with no setter; `MountParamSpec` added to the generator's closed vocabulary and imports; regenerate the library. Tests: generated-library signatures show the size props; core's selector check rejects an unknown `views` parameter. | `_proof_manifest.py`, `_curated_generation.py`, `_generated/`, tests | 200 |
 
 The three steps share no files and can run in parallel. L1.2 does not import
 the catalog; it takes plain mappings.
@@ -153,3 +153,39 @@ separately and reported separately.
 - **The 490 priority under squeeze.** If compression resistance does not win in
   L3.1, the stretch priority returns to the design as an open decision; it is
   not tuned inside an implementation step.
+
+## Progress
+
+**2026-12-10: L0 and L1 implemented, not committed, not reviewed.** Each step
+had its own implementer and a separate read-only checker that tried to break
+it. All five checks passed with minor findings only, which the lane owner
+fixed. Suite from this repository: 200 passed (78 before L1), no skips. Core
+`pyrolyze` is unchanged.
+
+| Step | Result |
+| --- | --- |
+| L0.1 | Both carried P3s folded into the design. A fresh probe corrected the checkpoint's numbers: under `GravityAreas` the cutoff is a hugging of 250, not about 251; the widths depend on the labels (47/46/47 for the probe's labels, not 32/32/32). The focused re-check of the two findings is still pending. |
+| L0.2 | The A1 contract checks gain a "Planned Seams (Not Proved)" table, pending the seam-map review. |
+| L1.1 | `pyrolyze_appkit.layout` with framework-free tests. |
+| L1.2 | `pyrolyze_appkit.placement` validation with framework-free tests, including an int too large for a float, which raises `ValueError`. |
+| L1.3 | The catalog carries the five `views` parameters on `row` and `column` and the four size props on every kind; the library is regenerated. `tests/fixtures/native_form.py` gained the size props too, because a test requires its signatures to match the catalog. |
+
+Corrections made to the design along the way:
+
+- `dispose` and `dispose_all` are the AppKit engine's own methods, not core
+  seams. The design's seam table and status sentence now say so.
+- The stretch text bounds the `GravityAreas` hugging behavior to 250 to 490;
+  above 490 the explicit child keeps its natural size under either
+  distribution.
+
+Open points found during L1:
+
+- **Size-prop docstrings.** The design's Catalog section says the size props'
+  docstrings say they take effect inside a `row` or `column`. `UiPropSpec`
+  has no docstring field and the generator emits no docstrings, so the
+  generated surface cannot say it. Only a source comment records it. This
+  needs a design decision (accept, or a later generator change) before the L3
+  Surface review.
+- **PyObjC version.** This checkout's `.venv` has PyObjC 13.1; the design's
+  earlier native facts were probed with 12.2.2. The new `GravityAreas` row is
+  tagged 13.1. L3.1 records the environment for every native result.

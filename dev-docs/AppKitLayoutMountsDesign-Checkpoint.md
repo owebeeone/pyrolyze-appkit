@@ -53,8 +53,14 @@ independently by both axes:
 
 ## Open Findings Carried Into The Family Plan
 
-These are non-blocking P3s from the re-verdicts. They are text corrections to
-make when the design is next revised, or in the family plan, with their tests.
+These are non-blocking P3s from the re-verdicts. Plan step L0.1 folded both
+into the design text, with their tests. They await a focused re-check of
+those two findings.
+
+The L0.1 probe measured the `GravityAreas` threshold at 250, not about 251,
+and widths of 47, 46 and 47 for its labels. The widths depend on the labels'
+natural sizes, so the 32/32/32 below probably came from other labels. The design
+records the measured values.
 
 | ID | Root cause | Correction | Test |
 | --- | --- | --- | --- |
