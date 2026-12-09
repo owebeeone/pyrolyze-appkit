@@ -121,7 +121,11 @@ class _AppKitEngine(MountableEngine):
         if node is None:
             return
         name = 'checked' if node.spec.kind == 'toggle' else 'value'
-        if node.spec.kind in ('toggle', 'text') and name in node.effective_props:
+        if (
+            node.spec.kind in ('toggle', 'text')
+            and name in node.effective_props
+            and node.element.props.get(name, MISSING) is not MISSING
+        ):
             self._apply_changed_props(node.mountable, node.spec, {name: node.effective_props[name]})
 
     def direct_patch_props(self, node, kind, next_props):
