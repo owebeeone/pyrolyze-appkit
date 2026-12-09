@@ -160,9 +160,12 @@ which the method receives as `child.kind`, for example
 This relies on a property of core at `2fc0425`: every path that resolves a
 child's selectors calls `_resolve_child_mount`. Those are
 `_flatten_native_mount_attachments`, the prepared list in
-`_try_incremental_mount_children`, `direct_sync_children`, and Direct Mode's
-create-time resolution. The tests below cover each path, so a core change that
-resolves selectors elsewhere fails them.
+`_try_incremental_mount_children` and `direct_sync_children`. Direct Mode's
+create-time resolution also calls it when it has selectors, and swallows any
+error; for children under `with mount(...)` it currently receives none, so a
+bad value on a new Direct child surfaces at `direct_sync_children` (found in
+L2.1). The tests record which core method raised on each path, so a core
+change that resolves selectors elsewhere fails them.
 
 Where that happens, and what the author sees, differs by mode because core
 resolves selectors at different points:
@@ -235,8 +238,9 @@ constraints:
    (`LayoutPriority.drag_cannot_resize_window`). It must stay below 500: at
    501 and above, a weight can push a sibling out of the stack when the
    weighted children's content sizes differ (checked below). Below 500 the
-   weights only share out free space, and compression resistance (750) and the
-   window's size both win over them. With only one weighted child there are no
+   weights never push a child out of the stack, and compression resistance
+   (750) and the window's size both win over them. How much free space they
+   share out depends on the children's hugging (step 2). With only one weighted child there are no
    weight constraints.
 2. **Hugging.** A weighted child whose `hugging` parameter is `None` gets axis
    hugging 1, so it can grow beyond its intrinsic size. An explicit `hugging`
@@ -246,7 +250,7 @@ constraints:
    natural size, and the free space stays empty. Below 250 the weights still
    share out the free space (checked below). Above 490, under either
    distribution, the explicit hugging beats the weights and that child keeps
-   its natural size. If it is the anchor c1, a sibling that can shrink to its
+   its natural size; under `GravityAreas` the free space still stays empty. If it is the anchor c1, a sibling that can shrink to its
    width is still tied to it. Under `Fill`, a hugging up to 490 does not stop
    the weights.
 
@@ -549,7 +553,7 @@ reviewers re-ran the stretch, default and reset rows independently.
 | Weights 1:2 with labels, under both `GravityAreas` and `Fill`, with hugging lowered | Alignment widths 185 and 369, the exact ratio |
 | Labels under `GravityAreas` without lowered hugging | The 1:2 ratio holds, but the labels do not grow: 70, 46 and 136 points fill 252 of 600 |
 | Ratio constraint priority 490 to 999, on the 1:1 and 1:2 rows above | The same widths in every case tried |
-| A 600-point row of three labels ("Alpha", "Beta", "Gamma", natural widths about 35, 28 and 47), weighted 1:1:1 at 490, hugging 1 on two and an explicit hugging on the third (PyObjC 13.1) | `GravityAreas`: hugging 1 to 249 gives 200, 200, 200. Hugging 250 to 490 on any one label gives 47, 46, 47, filling 140 of 600. Above 490 on the third label, the same. Above 490 on the anchor (first) label gives 35, 34, 47. `Fill`: hugging 1 to 490 gives 200, 200, 200. Above 490 on the third label gives 277, 277, 46. Above 490 on the anchor gives 35, 34, 531. Values tried: 1, 2, 100, 200, 240, 249, 250, 251, 300, 490, 491, 750. Alignment widths. |
+| A 600-point row of three labels ("Alpha", "Beta", "Gamma", natural widths about 35, 28 and 47), weighted 1:1:1 at 490, hugging 1 on two and an explicit hugging on the third, stack spacing 0 (PyObjC 13.1). With the default spacing of 8 the shapes are the same but the widths are smaller. | `GravityAreas`: hugging 1 to 249 gives 200, 200, 200. Hugging 250 to 490 on any one label gives 47, 46, 47, filling 140 of 600. Above 490 on the third label, the same. Above 490 on the anchor (first) label gives 35, 34, 47. `Fill`: hugging 1 to 490 gives 200, 200, 200. Above 490 on the third label gives 277, 277, 46. Above 490 on the anchor gives 35, 34, 531. Values tried: 1, 2, 100, 200, 240, 249, 250, 251, 300, 490, 491, 750. Alignment widths. |
 
 The second-round Safety reviewer found the 501 to 749 overflow, and the lane
 owner reproduced it. The native tests must confirm that compression
@@ -597,10 +601,12 @@ says otherwise.
   respectively, in both modes;
 - Direct Mode only: a weighted container and its weighted child remounted in
   the same render, so the child's remount nests inside the container's
-  `after_swap`; after the parameter is removed, the child's live hugging is
-  its pre-stretch value, not 1;
-- the three-label row from [Native Facts](#native-facts-checked) under the
-  shipped `GravityAreas` distribution, weighted 1:1:1 with an explicit hugging
+  `after_swap`. The container's `on_mount` sets a hugging different from the
+  backend's (the node whose mark a nested remount could clear), and the
+  child's sets another. After the parameter is removed, each live hugging is
+  its own `on_mount` value, not 1;
+- the three-label row from [Native Facts](#native-facts-checked), with stack
+  spacing 0, under the shipped `GravityAreas` distribution, weighted 1:1:1 with an explicit hugging
   on one label: below 250 the widths are equal and fill the row; at 250, at
   490 and above 490 the widths match the measured ones and the free space
   stays empty;

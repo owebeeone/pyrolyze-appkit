@@ -116,3 +116,15 @@ items in the design's Findings section need separate decisions.
 These records were committed in `pyrolyze-appkit` on the owner's instruction;
 nothing was pushed. The family plan is drafted as
 [AppKitLayoutMountsPlan.md](AppKitLayoutMountsPlan.md).
+
+## L0.1 Re-check
+
+A focused re-check of the L0.1 revision (design commit `84d0404`) by one
+fresh reviewer returned **GO**:
+[report](AppKitLayoutMountsDesign-ReviewRecheck-L0.md). All three carried
+findings (Consistency-2 P3-1, Safety-2 P3-A and P3-B) are closed. It filed
+three new P3 text findings: N-1, the nested-remount test bullet named the
+wrong node; N-2, the probe row did not state stack spacing 0; and N-3, small
+gaps around the `GravityAreas` text and the plan's 251 threshold. The lane
+owner corrected all three in the design and the plan during L2. L2.5's nested
+remount test already gives the container its own `on_mount`, as N-1 asks.

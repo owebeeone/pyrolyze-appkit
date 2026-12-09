@@ -17,11 +17,16 @@ except ImportError as error:
 
 from pyrolyze.api import MISSING, ComponentMetadata, UIElement
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode
+from pyrolyze.backends.mounts import mount_values_for
 from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
 
 from ._contracts import MainThreadBoundary
 from ._proof_manifest import proof_window_spec
 from .generated_library import AppKitUiLibrary
+from .placement import (
+    SIZE_PROPS, SizeLayouts, StackDefaults, StackLayouts, apply_stack_values, apply_stretch,
+    arrive_axis_value, deactivate_stretch, validate_views_params,
+)
 
 
 class _Target(NSObject):
@@ -44,6 +49,14 @@ class _Target(NSObject):
             self.report_failure(error)
 
 
+def _stack_defaults():
+    # Read lazily, only when a managed spacing or visibility is restored.
+    return StackDefaults(
+        spacing_after=AppKit.NSStackViewSpacingUseDefault,
+        visibility=AppKit.NSStackViewVisibilityPriorityMustHold,
+    )
+
+
 class _AppKitEngine(MountableEngine):
     def __init__(self, boundary):
         self.boundary = boundary
@@ -56,6 +69,16 @@ class _AppKitEngine(MountableEngine):
         self._lifecycle_errors: list[Exception] = []
         self._disposal_deferred = False
         self._dispose_now = self.dispose
+        # Backend-owned stack values: what the engine changed on each stack's
+        # arranged children, so it can restore and re-assert them.
+        self.stack_layouts = StackLayouts()
+        # Backend-owned size constraints, per view.
+        self.size_layouts = SizeLayouts()
+        # Direct remount marks: id(node) -> node for each node whose
+        # direct_remount_node is running, and the hugging and compression
+        # arrivals step 3 deferred for it, name -> (stack, view, value).
+        self._remount_marks = {}
+        self._deferred_axis = {}
         super().__init__(AppKitUiLibrary.WIDGET_SPECS, connect_event_signal=self.connect,
                          capture_placement=self._capture_native_placement,
                          restore_placement=self._restore_native_placement,
@@ -138,6 +161,32 @@ class _AppKitEngine(MountableEngine):
             if node.spec.kind in ('toggle', 'text') and next_props.get(name, MISSING) is not MISSING:
                 self._apply_changed_props(node.mountable, node.spec, {name: next_props[name]})
         return remount
+
+    def direct_remount_node(self, node, kind, next_props, **options):
+        """Remount ``node``, deferring its hugging and compression arrival.
+
+        Core syncs the parent (in ``after_swap``) before the replacement's
+        ``on_mount`` fires. While ``node`` is marked, step 3 skips recording
+        and writing its new view's hugging and compression; after core
+        returns, the skipped values arrive with ``on_mount``'s value as the
+        original, as in Transactional Mode. Each remount adds and discards
+        only its own mark, so a nested remount cannot clear an outer one.
+        """
+        self.boundary.assert_main_thread()
+        key = id(node)
+        self._remount_marks[key] = node
+        self._deferred_axis[key] = {}
+        try:
+            result = super().direct_remount_node(node, kind, next_props, **options)
+        finally:
+            del self._remount_marks[key]
+            deferred = self._deferred_axis.pop(key)
+        view = node.mountable
+        for name, (stack, deferred_view, value) in deferred.items():
+            # Only a view still arranged in that stack gets the arrival.
+            if deferred_view is view and any(child is view for child in stack.arrangedSubviews()):
+                arrive_axis_value(self.stack_layouts, stack, view, name, value)
+        return result
 
     def unmount(self, node):
         self.boundary.assert_main_thread()
@@ -251,18 +300,42 @@ class _AppKitEngine(MountableEngine):
         return dispatch
 
     def _apply_mount_props(self, native, spec, props):
+        sizes = self._merge_size_props(native, props)
         self._writing.add(id(native))
         try:
             super()._apply_mount_props(native, spec, props)
         finally:
             self._writing.remove(id(native))
+        self._set_size_props(native, sizes)
 
     def _apply_changed_props(self, native, spec, props):
+        sizes = self._merge_size_props(native, props)
         self._writing.add(id(native))
         try:
             super()._apply_changed_props(native, spec, props)
         finally:
             self._writing.remove(id(native))
+        self._set_size_props(native, sizes)
+
+    def _merge_size_props(self, native, props):
+        """The view's size props merged with ``props``, or ``None`` if unchanged.
+
+        Updates are sparse, so the merged set is validated before any prop of
+        the view changes, including the props that go to core.
+        """
+        changes = {name: props[name] for name in SIZE_PROPS if name in props}
+        if not changes:
+            return None
+        return self.size_layouts.merged(native, changes)
+
+    def _set_size_props(self, native, sizes):
+        if sizes is None:
+            return
+        parent = native.superview()
+        arranged = isinstance(parent, AppKit.NSStackView) and any(
+            view is native for view in parent.arrangedSubviews()
+        )
+        self.size_layouts.set_values(native, sizes, arranged=arranged)
 
     def connect(self, native, event, dispatch):
         self.boundary.assert_main_thread()
@@ -327,6 +400,14 @@ class _AppKitEngine(MountableEngine):
     def dispose(self, native):
         self.boundary.assert_main_thread()
         self._fence_connections(native)
+        # Nothing is restored on a disposed view. A disposed stack's weight
+        # constraints are deactivated with its record.
+        layout = self.stack_layouts.drop_view(native)
+        if layout is not None:
+            deactivate_stretch(layout)
+        # AppKit keeps a single-view constraint active after the view leaves
+        # its superview, so the size constraints are deactivated here.
+        self.size_layouts.drop_view(native)
         self._pending_text.pop(id(native), None)
         errors = []
         for key in [key for key in self._retired_connections if key[0] == id(native)]:
@@ -354,39 +435,113 @@ class _AppKitEngine(MountableEngine):
         self.boundary.assert_main_thread()
         self._fence_connections()
         errors = []
-        for native in list(self.objects.values())[::-1]:
-            try:
-                self.dispose(native)
-            except BaseException as error:
-                errors.append(error)
+        try:
+            for native in list(self.objects.values())[::-1]:
+                try:
+                    self.dispose(native)
+                except BaseException as error:
+                    errors.append(error)
+        finally:
+            # No record may leak into a rebuilt tree, even after a failure.
+            self.stack_layouts.clear()
+            self.size_layouts.clear()
         if errors:
             raise BaseExceptionGroup('AppKit tree disposal failed', errors)
+
+    def _resolve_child_mount(self, parent_spec, child, selectors):
+        # Every core path that resolves a child's selectors calls this, so a
+        # bad stack parameter fails before any child of the stack is placed.
+        mount_point, values = super()._resolve_child_mount(parent_spec, child, selectors)
+        if parent_spec.kind in ('row', 'column') and mount_point.name == 'views':
+            validate_views_params(values, child_kind=child.kind)
+        return mount_point, values
+
+    def _place_stack_children(self, parent, desired):
+        """Step 1: arrange ``desired`` in order.
+
+        Returns ``None`` when the order already matched, else the views that
+        left the stack (possibly empty), so the caller knows placement changed.
+        """
+        current = list(parent.arrangedSubviews())
+        if current == desired:
+            return None
+        if self.placement_probe is not None:
+            probe, self.placement_probe = self.placement_probe, None
+            probe(parent)
+        removed = []
+        retained = {id(native) for native in desired}
+        for native in current:
+            if id(native) not in retained:
+                parent.removeArrangedSubview_(native)
+                native.removeFromSuperview()
+                removed.append(native)
+        current = [native for native in current if id(native) in retained]
+        arranged = {id(native) for native in current}
+        for index, native in enumerate(desired):
+            if index < len(current) and current[index] == native:
+                continue
+            if id(native) in arranged:
+                parent.removeArrangedSubview_(native)
+                current.remove(native)
+            parent.insertArrangedSubview_atIndex_(native, index)
+            current.insert(index, native)
+        return removed
+
+    def _apply_stack_values(self, parent, children, states, removed):
+        """Steps 2 to 6 for a stack, after placement.
+
+        ``removed`` is what ``_place_stack_children`` returned: ``None`` when
+        placement did not change, else the views it took out of the stack.
+        """
+        values_by_child = {
+            id(reference.value): mount_values_for(state, reference)
+            for state in states.values()
+            if state.mount_point.name == 'views'
+            for reference in state.objects
+        }
+        entries = [(child.mountable, values_by_child.get(id(child.mountable), {})) for child in children]
+        layout = self.stack_layouts.stack_record(parent)
+        # With no parameter set and nothing recorded there is nothing to apply
+        # or undo, so a stack without parameters never creates a record.
+        if layout is not None or any(
+            value is not None for _view, values in entries for value in values.values()
+        ):
+            layout = apply_stack_values(
+                self.stack_layouts,
+                parent,
+                entries,
+                placement_changed=removed is not None,
+                defaults=_stack_defaults,
+                defers_axis_arrival=lambda view, name, value: self._defers_axis_arrival(parent, view, name, value),
+            )
+        # Step 5: rebuild the weight constraints when the set is dirty or the
+        # weighted (child, weight) pairs changed.
+        if layout is not None:
+            apply_stretch(layout, (child.mountable for child in children))
+        # Step 6: activate arranged children's size constraints and
+        # deactivate those of the views step 1 removed.
+        self.size_layouts.apply_stack((child.mountable for child in children), removed)
+        if layout is not None:
+            self.stack_layouts.discard_if_empty(layout)
+
+    def _defers_axis_arrival(self, stack, view, name, value):
+        """Whether step 3 leaves ``name``'s arrival on ``view`` until after ``on_mount``.
+
+        True when ``view`` is the new object of a node being remounted in
+        Direct Mode; the deferred value is noted for that node's remount.
+        """
+        for key, node in self._remount_marks.items():
+            if node.mountable is view:
+                self._deferred_axis[key][name] = (stack, view, value)
+                return True
+        return False
 
     def _apply_child_mount_states(self, parent, children, states, old_states):
         self.boundary.assert_main_thread()
         desired = [child.mountable for child in children]
         if isinstance(parent, AppKit.NSStackView):
-            current = list(parent.arrangedSubviews())
-            if current == desired:
-                return
-            if self.placement_probe is not None:
-                probe, self.placement_probe = self.placement_probe, None
-                probe(parent)
-            retained = {id(native) for native in desired}
-            for native in current:
-                if id(native) not in retained:
-                    parent.removeArrangedSubview_(native)
-                    native.removeFromSuperview()
-            current = [native for native in current if id(native) in retained]
-            arranged = {id(native) for native in current}
-            for index, native in enumerate(desired):
-                if index < len(current) and current[index] == native:
-                    continue
-                if id(native) in arranged:
-                    parent.removeArrangedSubview_(native)
-                    current.remove(native)
-                parent.insertArrangedSubview_atIndex_(native, index)
-                current.insert(index, native)
+            removed = self._place_stack_children(parent, desired)
+            self._apply_stack_values(parent, children, states, removed)
         elif isinstance(parent, AppKit.NSView):
             if len(desired) > 1:
                 raise ValueError('A1 plain view accepts one root only')

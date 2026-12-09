@@ -96,7 +96,7 @@ Milestone: both runtime modes apply, update, restore and clean up every value.
 | L2.2 | Stack records and apply steps 1 to 4 in `_apply_child_mount_states`: the early return skips placement only; departures drop records; arrivals record hugging and compression originals and write effective values; removal of a parameter restores; spacing and visibility re-asserted after any placement change. `dispose` and `dispose_all` drop stack records. Native tests: each parameter applied, changed, set to `None`, child removed; the `[A, B, C]` to `[B, C, A]` reorder and back. | L1.3 | 450 |
 | L2.3 | Size props: `_SizeLayout` records, `_apply_mount_props` and `_apply_changed_props` merge and validate before any prop changes, constraints created lazily while arranged, `dispose` deactivates them. Exposes one function that L2.2's apply calls for step 6. Native tests: constraints while arranged, updated, dropped on `None` and removal; no constraint on the window root or a plain `view` child, whose frame still follows a resize. | L1.2, L1.3 | 350 |
 | L2.4 | Stretch: weight constraints at priority 490 rebuilt as a set, hugging 1 for weighted children without an explicit `hugging`, `pyrolyze.stack.stretch` identifiers. Native frame tests in a row and a column: 1:1 and 1:2, reweight, add and remove a weighted child, remove the anchor c1, `stretch` to 0, reorder. | L2.2 | 350 |
-| L2.5 | Direct remount: override `direct_remount_node` with the per-node mark set from L0.1, deferring hugging and compression arrival until after `on_mount`. Native tests in both modes: `on_mount` setting hugging 500 on a weighted child; `on_mount` setting the value the backend applies (1, and 750 with `hugging=750`); a weighted container and its child remounted in one render. Each removal of the parameter restores the `on_mount` value. | L2.2, L0.1 | 300 |
+| L2.5 | Direct remount: override `direct_remount_node` with the per-node mark set from L0.1, deferring hugging and compression arrival until after `on_mount`. Native tests in both modes: `on_mount` setting hugging 500 on a weighted child; `on_mount` setting the value the backend applies (1, and 750 with `hugging=750`); Direct only: a weighted container and its child remounted in one render, each with its own `on_mount` hugging. Each removal of the parameter restores the `on_mount` value. | L2.2, L0.1 | 300 |
 
 L2.2 and L2.3 can run in parallel: L2.3 owns `_SizeLayout`, the prop overrides
 and its helper; L2.2 owns `_StackLayout` and `_apply_child_mount_states`.
@@ -111,7 +111,7 @@ family passes review.
 
 | Step | Goal | Needs | Budget |
 | --- | --- | --- | --- |
-| L3.1 | Native tests for the open questions and the carried P3: compression resistance beats the 490 weights under squeeze; the 300-point containment row in a row and a column; restoring `MustHold` re-attaches a child detached with `detachesHiddenViews` on; a value is written only when the live value differs; the three-label `GravityAreas` case with one weighted child at hugging 251 or more; the `layout` constants against live AppKit. | L2.4, L2.5 | 300 |
+| L3.1 | Native tests for the open questions and the carried P3: compression resistance beats the 490 weights under squeeze; the 300-point containment row in a row and a column; restoring `MustHold` re-attaches a child detached with `detachesHiddenViews` on; a value is written only when the live value differs; the three-label `GravityAreas` case with one weighted child at hugging 249, 250, 490 and 491, with stack spacing 0; the `layout` constants against live AppKit. | L2.4, L2.5 | 300 |
 | L3.2 | Leak and teardown checks: no `pyrolyze.`-identified constraint stays active, and no record remains, after child removal, replacement, disposal of a stack with its children, and host teardown, in both modes. | L2.3, L2.4 | 200 |
 | L3.3 | The file compare layout from the design's Author View as the canonical compiled fixture: equal editors and a fixed 46-point gutter, retained across rerenders and a resize. | L2.4 | 150 |
 | L3.4 | Record the results: the A1 seam map's two new rows lose "pending" if the seam-map review accepted them; the design's Open Questions are answered or kept open with evidence; a family checkpoint (`AppKitLayoutMountsPlan-Checkpoint.md`) with revision, environment, commands and results. | L3.1 to L3.3 | 80 |
@@ -189,3 +189,43 @@ Open points found during L1:
 - **PyObjC version.** This checkout's `.venv` has PyObjC 13.1; the design's
   earlier native facts were probed with 12.2.2. The new `GravityAreas` row is
   tagged 13.1. L3.1 records the environment for every native result.
+
+**2026-12-10: L2 implemented, not reviewed.** The steps ran one after another,
+because all of them change `_AppKitEngine`. After each step a separate
+read-only checker tried to break it in both modes and re-ran the suite. Suite:
+291 passed, no skips (202 after L1). The stub-Cocoa Direct test is unchanged
+and green. Core `pyrolyze` is unchanged, and `placement.py` and `layout.py`
+still import no AppKit.
+
+| Step | Result |
+| --- | --- |
+| L2.1 | `_resolve_child_mount` override; the tests record which core method raised on each of the four paths. Check: pass. |
+| L2.2 | Stack records and apply steps 1 to 4 in `placement.py`, called from `_apply_stack_values`. Values are written only when the live value differs beyond a relative 1e-6, because AppKit stores priorities as 32-bit floats. Check: pass. |
+| L2.3 | Size props: merged validation before any prop changes, lazy constraints while arranged, step 6, disposal. Check: pass. |
+| L2.4 | Weight constraints at 490, rebuilt as a set; frame tests in rows and columns, and row containment. Check: pass. |
+| L2.5 | `direct_remount_node` with a per-node mark set. The first check failed it: the nested-remount test gave no node an `on_mount`, so it could not catch a cleared outer mark. After one fix round the container and child each set their own hugging, and the second check passed. |
+
+The L0.1 re-check returned GO
+([report](AppKitLayoutMountsDesign-ReviewRecheck-L0.md)). Its three P3 text
+findings, and the L2.1 finding that Direct create-time resolution gets no
+selectors under `with mount(...)`, are corrected in the design and in this
+plan.
+
+Coverage gaps the checkers found, for L3.2 (behavior is correct; no test
+fails if the code is removed):
+
+- step 6's deactivation of size constraints on views that step 1 removed
+  (every removed view is also disposed, which deactivates them anyway);
+- `dispose` deactivating a stack's weight constraints (by then AppKit has
+  already deactivated them, because the children left first);
+- the effective hugging of 1 for `stretch > 0` with `hugging` unset, outside
+  the stretch frame tests;
+- after a failed `dispose`, `dispose_all` drops that view's size record but
+  its constraints can stay active; the design asks only that records are
+  cleared;
+- a weighted child disposed outside an apply leaves its stack record marked
+  dirty, with no active constraint, until the stack's next apply.
+
+Observed outside scope, not confirmed: in Direct Mode, the nested remount ran
+the inner label's `on_mount` on three native objects in one run. That is core
+behavior; it may be worth a separate look.
