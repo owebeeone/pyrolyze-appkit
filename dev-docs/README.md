@@ -23,3 +23,7 @@ Before the first release, run the native suite on macOS as described in
 The [layout mounts analysis](AppKitLayoutMounts.md) proposes which AppKit
 layout behaviors become `mount(...)` parameters. It is analysis only and does
 not authorize implementation.
+
+The [layout mounts design](AppKitLayoutMountsDesign.md) turns that analysis
+into a detailed design for the stack parameters, the size props and the core
+mount value hook. It is not yet reviewed and does not authorize implementation.
