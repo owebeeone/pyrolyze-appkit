@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 import sys
 import weakref
 
@@ -14,8 +15,9 @@ try:
 except ImportError as error:
     raise RuntimeError('Install pyobjc-framework-Cocoa to run the Pyrolyze AppKit backend') from error
 
-from pyrolyze.api import MISSING, UIElement
-from pyrolyze.backends.mountable_engine import MountableEngine
+from pyrolyze.api import MISSING, ComponentMetadata, UIElement
+from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode
+from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
 
 from ._contracts import MainThreadBoundary
 from ._proof_manifest import proof_window_spec
@@ -100,6 +102,38 @@ class _AppKitEngine(MountableEngine):
         """Return and forget the lifecycle handler errors collected so far."""
         errors, self._lifecycle_errors = self._lifecycle_errors, []
         return errors
+
+    @contextmanager
+    def _operation_scope(self) -> Iterator[None]:
+        self.boundary.assert_main_thread()
+        yield
+
+    def _is_value_prop(self, mountable: object, spec, prop) -> bool:
+        if spec.kind == 'toggle' and prop.name == 'checked':
+            return True
+        if spec.kind == 'text' and prop.name == 'value':
+            return True
+        return super()._is_value_prop(mountable, spec, prop)
+
+    def reassert_value_props(self, mountable: object) -> None:
+        self.boundary.assert_main_thread()
+        node = self._event_nodes.get(id(mountable))
+        if node is None:
+            return
+        name = 'checked' if node.spec.kind == 'toggle' else 'value'
+        if node.spec.kind in ('toggle', 'text') and name in node.effective_props:
+            self._apply_changed_props(node.mountable, node.spec, {name: node.effective_props[name]})
+
+    def direct_patch_props(self, node, kind, next_props):
+        self.boundary.assert_main_thread()
+        self._validate_role_props(self._spec_for(kind), next_props)
+        remount = super().direct_patch_props(node, kind, next_props)
+        if not remount:
+            # Native editing can change controlled values without changing element history.
+            name = 'checked' if node.spec.kind == 'toggle' else 'value'
+            if node.spec.kind in ('toggle', 'text') and next_props.get(name, MISSING) is not MISSING:
+                self._apply_changed_props(node.mountable, node.spec, {name: next_props[name]})
+        return remount
 
     def unmount(self, node):
         self.boundary.assert_main_thread()
@@ -391,6 +425,18 @@ class NativeAppKitHost:
         """Synchronously apply committed output, rebuilding after an apply failure."""
         self.boundary.run(lambda: self._publish(elements))
 
+    def _attach_direct_root(self, node: MountedMountableNode) -> None:
+        self.node = node
+        self.window.setContentView_(node.mountable)
+        node.mountable.setAutoresizingMask_(AppKit.NSViewWidthSizable | AppKit.NSViewHeightSizable)
+
+    def _raise_lifecycle_errors(self) -> None:
+        errors = self.engine.take_lifecycle_errors()
+        if len(errors) == 1:
+            raise errors[0]
+        if errors:
+            raise ExceptionGroup("mountable lifecycle handlers failed", errors)
+
     def _apply(self, element):
         self.node = self.engine.mount(element) if self.node is None else self.engine.update(self.node, element)
         self.window.setContentView_(self.node.mountable)
@@ -492,3 +538,151 @@ class NativeAppKitHost:
             # Closed admission must not prevent retrying fenced native cleanup.
             self.boundary._dispose = self._dispose_host
             self.boundary._drain()
+
+
+@dataclass(slots=True, eq=False)
+class AppKitRoot:
+    """One mounted root component: its AppKit host, render context, and flushes."""
+
+    host: NativeAppKitHost
+    context: RenderContext | DirectRenderContext
+    closed: bool = False
+    _flush_depth: int = field(default=0, init=False, repr=False)
+    _poster: Callable[[Callable[[], None]], object] | None = field(default=None, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._poster = self.host.boundary.flush_poster()
+
+    @property
+    def _is_direct(self) -> bool:
+        return isinstance(self.context, DirectRenderContext)
+
+    @property
+    def view(self) -> object | None:
+        return None if self.host.node is None else self.host.node.mountable
+
+    def show(self) -> None:
+        self.host.show()
+
+    def reconcile(self) -> None:
+        if self._is_direct:
+            return
+        assert isinstance(self.context, RenderContext)
+        if self.host.boundary._active:
+            self.host._publish(self.context.committed_ui())
+        else:
+            self.host.reconcile(self.context.committed_ui())
+
+    def post_flush(self, flush: Callable[[], None]) -> None:
+        assert self._poster is not None
+
+        def run() -> None:
+            if self.closed:
+                return
+            self._flush_depth += 1
+            try:
+                flush()
+            finally:
+                self._flush_depth -= 1
+                if self.closed and self._flush_depth == 0:
+                    self._retire()
+            if not self.closed:
+                if self._is_direct:
+                    self.host._raise_lifecycle_errors()
+                else:
+                    self.reconcile()
+
+        self._poster(run)
+
+    def close(self) -> None:
+        """Retire the mounted tree, close app contexts, and close the AppKit host."""
+        self.host.boundary.assert_main_thread()
+        if self.closed:
+            return
+        self.closed = True
+        if self._flush_depth:
+            return
+        self._retire()
+
+    def _retire(self) -> None:
+        def teardown() -> None:
+            try:
+                if self._is_direct:
+                    with self.host.engine.deferred_disposal():
+                        self.context.unmount()
+                    self.host.node = None
+                else:
+                    self.context.unmount()
+            finally:
+                self.context.close_app_contexts()
+
+        try:
+            if self.host.boundary._active:
+                teardown()
+            else:
+                self.host.boundary.run(teardown)
+        finally:
+            self.host.close()
+
+
+def mount_root(
+    component: object,
+    *args: object,
+    post: Callable[[Callable[[], None]], None] | None = None,
+    content_rect=((0, 0), (480, 240)),
+    title: str = '',
+    report_error: Callable[[BaseException], None] | None = None,
+    configure_store: Callable[[AppContextStore], None] | None = None,
+) -> AppKitRoot:
+    """Mount ``component(*args)`` as a root in a new native AppKit host."""
+    meta = getattr(component, '_pyrolyze_meta', None)
+    if not isinstance(meta, ComponentMetadata) or meta._func is None:
+        raise RuntimeError(
+            f"component {getattr(component, '__name__', repr(component))} "
+            "was not compiled by PyRolyze"
+        )
+    host = NativeAppKitHost(
+        post=post,
+        content_rect=content_rect,
+        title=title,
+        report_error=report_error,
+    )
+    store = AppContextStore(host_app=host.window)
+    if configure_store is not None:
+        configure_store(store)
+    if is_direct_mode():
+        context = DirectRenderContext(
+            engine=host.engine,
+            app_context_store=store,
+            on_root_replaced=host._attach_direct_root,
+        )
+        root = AppKitRoot(host=host, context=context)
+        context.set_flush_poster(root.post_flush)
+        try:
+            def _mount_direct() -> None:
+                mounted = context.mount(component, *args)
+                host._attach_direct_root(mounted)
+                host._raise_lifecycle_errors()
+
+            host.boundary.run(_mount_direct)
+        except BaseException:
+            root.close()
+            raise
+        return root
+
+    context_tx = RenderContext(app_context_store=store)
+    root = AppKitRoot(host=host, context=context_tx)
+    context_tx.set_flush_poster(root.post_flush)
+    try:
+        def _mount_tx() -> None:
+            context_tx.mount(lambda: meta._func(context_tx, dirtyof(), *args))
+            host._publish(context_tx.committed_ui())
+
+        host.boundary.run(_mount_tx)
+    except BaseException:
+        root.close()
+        raise
+    return root
+
+
+__all__ = ['AppKitRoot', 'NativeAppKitHost', 'mount_root']
