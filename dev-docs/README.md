@@ -30,3 +30,7 @@ backend-local and needs no change to core PyRolyze, but adds two engine
 override points that the A1 seam map must record. The design is accepted after
 a dual review ([checkpoint](AppKitLayoutMountsDesign-Checkpoint.md)) and does
 not authorize implementation.
+
+The [layout mounts family plan](AppKitLayoutMountsPlan.md) phases the
+implementation of that design. It is a draft, not yet reviewed, and does not
+authorize implementation.

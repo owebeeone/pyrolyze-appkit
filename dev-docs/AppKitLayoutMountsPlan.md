@@ -1,0 +1,155 @@
+# AppKit Layout Mounts Family Plan
+
+**Status:** draft plan, not reviewed. It plans the implementation of the
+accepted [layout mounts design](AppKitLayoutMountsDesign.md) and does not
+itself authorize implementation. It sits under the
+[backend plan](AppKitNativeBackendPlan.md) as the family plan the design's
+[checkpoint](AppKitLayoutMountsDesign-Checkpoint.md) names as the next gate.
+
+**Requested by:** the project owner, 2026-12-10, continuing from the accepted
+design ("Commit and continue").
+
+## Scope
+
+Deliverables:
+
+- the `views` stack parameters of `row` and `column`: `stretch`, `hugging`,
+  `compression`, `spacing_after`, `visibility`;
+- the four size props on every AppKit view kind;
+- `pyrolyze_appkit.layout` with `LayoutPriority` and `VisibilityPriority`;
+- catalog and generated library updates that publish them;
+- the tests listed in the design's [Testing](AppKitLayoutMountsDesign.md#testing)
+  section, plus the tests this plan adds for the carried findings.
+
+Components that may change: `pyrolyze-appkit` only (source, tests, generated
+library, dev-docs).
+
+Reference only: core `pyrolyze`, at `2fc0425` or a later revision that keeps
+the call paths the design relies on; `pyrolyze-qt6`, `pyrolyze-tk`,
+`pyrolyze-dearpygui`. No core change is planned. If a step finds that one is
+needed, it stops and reports, as the backend plan requires for shared runtime
+changes.
+
+Out of scope, as in the design: `split`, `grid`, size props on the root and on
+plain `view` children, a shared layout vocabulary, and every item in the
+design's [Findings](AppKitLayoutMountsDesign.md#findings-outside-this-design).
+
+## Where This Family Fits
+
+The design overrides engine seams that the backend plan's A1 seam map governs,
+and it extends A3's retained stack placement. So:
+
+- **Phase L0** changes documents only. It can start now.
+- **Phase L1** is framework-free or generation-only. It can start now and does
+  not depend on A1 acceptance.
+- **Phase L2** adds the engine overrides. Its steps can be developed once L1
+  lands, but none is accepted until the A1 seam-map review has covered the two
+  new override points that L0 records.
+- **Phase L3** is the family's acceptance. It does not claim A3 acceptance. If
+  A3 is still open, L3's placement tests are added to A3's evidence, not
+  counted as A3 acceptance.
+
+The engine today lives in `src/pyrolyze_appkit/native_host.py` (`_AppKitEngine`).
+The design puts the stack value logic in a new `src/pyrolyze_appkit/placement.py`.
+This plan keeps `placement.py` free of AppKit imports: it works only through
+the native objects passed to it (anchors, constraint objects, `setActive_`),
+so its pure parts are testable without a native toolkit. That is a plan
+choice, not a design requirement.
+
+## Phases And Steps
+
+LOC figures are aspirational budgets, source and tests together.
+
+### Phase L0: Carried Corrections And Seam Map
+
+Milestone: the design and the seam map say what L2 will build.
+
+| Step | Goal | Files | Budget |
+| --- | --- | --- | --- |
+| L0.1 | Fold the two carried P3s into the design text. Remount marks become a per-node set (add on entry, discard in `finally`, and after the return record an original only for values step 3 skipped). The hugging-above-490 sentence states the `GravityAreas` behavior: a hugging of about 251 or more on one weighted child stops all its weighted siblings from growing. Add the Native Facts row and the evidence to Findings 1. | `dev-docs/AppKitLayoutMountsDesign.md`, its checkpoint | 60 |
+| L0.2 | Add `_resolve_child_mount` (validation) and `direct_remount_node` (Direct remount deferral) to the seam map, beside `_apply_child_mount_states`, marked as pending the seam-map review. | `dev-docs/AppKitA1ContractChecks.md` | 30 |
+
+L0.1 changes an accepted design. The change is the correction the reviewers
+asked for, so it needs only a focused re-check of those two findings, not a
+new review round. L0.1 and L0.2 are independent.
+
+### Phase L1: Foundations
+
+Milestone: values can be named, validated and published without AppKit.
+
+| Step | Goal | Files | Budget |
+| --- | --- | --- | --- |
+| L1.1 | `pyrolyze_appkit.layout`: the two constant classes. Framework-free test that the module imports without AppKit. The native check of the values against AppKit is in L3.1. | `src/pyrolyze_appkit/layout.py`, a test | 80 |
+| L1.2 | Pure validation in `placement.py`: one function for a `views` parameter mapping (ranges, `bool` rejected, `stretch=0` accepted, finite numbers, message with the child kind), and one for a merged size-prop set (negative, non-finite, min greater than max per axis). Framework-free tests for every bound, `True`/`False` on all five parameters, the `label` and `text` messages, and the sparse `min_width` case. | `src/pyrolyze_appkit/placement.py`, a test | 250 |
+| L1.3 | Catalog and generation: five `MountParamSpec` entries on the `views` mount point of `row` and `column`; four size `UiPropSpec` entries on every kind, with no setter; `MountParamSpec` added to the generator's closed vocabulary and imports; regenerate the library and its README. Tests: generated-library signatures show the size props; core's selector check rejects an unknown `views` parameter. | `_proof_manifest.py`, `_curated_generation.py`, `_generated/`, tests | 200 |
+
+The three steps share no files and can run in parallel. L1.2 does not import
+the catalog; it takes plain mappings.
+
+### Phase L2: Engine Wiring
+
+Milestone: both runtime modes apply, update, restore and clean up every value.
+
+| Step | Goal | Needs | Budget |
+| --- | --- | --- | --- |
+| L2.1 | Validation seam: override `_resolve_child_mount` to call core and then L1.2's validator for the `views` mount point of a stack. Native tests through each resolution path: Transactional full reconcile, Transactional incremental reconcile, Direct create, Direct selector change. The failure outcomes match the design's mode table: Transactional clears the tree; Direct retires the root, with the stack arrangement unchanged. | L1.2, L1.3 | 250 |
+| L2.2 | Stack records and apply steps 1 to 4 in `_apply_child_mount_states`: the early return skips placement only; departures drop records; arrivals record hugging and compression originals and write effective values; removal of a parameter restores; spacing and visibility re-asserted after any placement change. `dispose` and `dispose_all` drop stack records. Native tests: each parameter applied, changed, set to `None`, child removed; the `[A, B, C]` to `[B, C, A]` reorder and back. | L1.3 | 450 |
+| L2.3 | Size props: `_SizeLayout` records, `_apply_mount_props` and `_apply_changed_props` merge and validate before any prop changes, constraints created lazily while arranged, `dispose` deactivates them. Exposes one function that L2.2's apply calls for step 6. Native tests: constraints while arranged, updated, dropped on `None` and removal; no constraint on the window root or a plain `view` child, whose frame still follows a resize. | L1.2, L1.3 | 350 |
+| L2.4 | Stretch: weight constraints at priority 490 rebuilt as a set, hugging 1 for weighted children without an explicit `hugging`, `pyrolyze.stack.stretch` identifiers. Native frame tests in a row and a column: 1:1 and 1:2, reweight, add and remove a weighted child, remove the anchor c1, `stretch` to 0, reorder. | L2.2 | 350 |
+| L2.5 | Direct remount: override `direct_remount_node` with the per-node mark set from L0.1, deferring hugging and compression arrival until after `on_mount`. Native tests in both modes: `on_mount` setting hugging 500 on a weighted child; `on_mount` setting the value the backend applies (1, and 750 with `hugging=750`); a weighted container and its child remounted in one render. Each removal of the parameter restores the `on_mount` value. | L2.2, L0.1 | 300 |
+
+L2.2 and L2.3 can run in parallel: L2.3 owns `_SizeLayout`, the prop overrides
+and its helper; L2.2 owns `_StackLayout` and `_apply_child_mount_states`.
+Whichever lands second adds the one-line step-6 call and its test. L2.4 and
+L2.5 both build on L2.2 and touch different methods, so they can run in
+parallel after it.
+
+### Phase L3: Family Acceptance
+
+Milestone: the design's open questions are settled by native evidence, and the
+family passes review.
+
+| Step | Goal | Needs | Budget |
+| --- | --- | --- | --- |
+| L3.1 | Native tests for the open questions and the carried P3: compression resistance beats the 490 weights under squeeze; the 300-point containment row in a row and a column; restoring `MustHold` re-attaches a child detached with `detachesHiddenViews` on; a value is written only when the live value differs; the three-label `GravityAreas` case with one weighted child at hugging 251 or more; the `layout` constants against live AppKit. | L2.4, L2.5 | 300 |
+| L3.2 | Leak and teardown checks: no `pyrolyze.`-identified constraint stays active, and no record remains, after child removal, replacement, disposal of a stack with its children, and host teardown, in both modes. | L2.3, L2.4 | 200 |
+| L3.3 | The file compare layout from the design's Author View as the canonical compiled fixture: equal editors and a fixed 46-point gutter, retained across rerenders and a resize. | L2.4 | 150 |
+| L3.4 | Record the results: the A1 seam map's two new rows lose "pending" if the seam-map review accepted them; the design's Open Questions are answered or kept open with evidence; a family checkpoint (`AppKitLayoutMountsPlan-Checkpoint.md`) with revision, environment, commands and results. | L3.1 to L3.3 | 80 |
+
+L3.1, L3.2 and L3.3 are independent of each other.
+
+## Review Gates
+
+- **This plan:** reviewed before L2 starts, if the owner wants a plan review.
+  L0 and L1 do not depend on it.
+- **L0.1:** a focused re-check of the two carried findings.
+- **Family acceptance after L3:** a dual review. The family adds engine
+  override points and a user-facing surface (mount parameters, size props,
+  named constants), so the Consistency reviewer's prompt includes the Surface
+  section: read the generated signatures and docstrings cold, then the design.
+  Native results and source-only results are reported separately, as the
+  backend plan requires; skipped native tests do not count.
+
+## Commands
+
+From this repository, with core Pyrolyze beside it, as in the A1 record:
+
+```sh
+PYTHONPATH=src:../pyrolyze .venv/bin/python -m pytest -q
+```
+
+Regeneration uses the checkout-provided core tools, as recorded in the A1
+contract checks. Core's own regression selection from the backend plan is run
+separately and reported separately.
+
+## Risks
+
+- **Core call paths move.** The validation seam relies on every resolution
+  path calling `_resolve_child_mount`. L2.1's per-path tests are the guard; a
+  failure there stops the family rather than adding a second validation point.
+- **Native facts change with macOS or PyObjC.** The facts were probed on macOS
+  26.6.2 with PyObjC 12.2.2. L3.1 records the environment, and a different
+  result reopens the design question it answers.
+- **The 490 priority under squeeze.** If compression resistance does not win in
+  L3.1, the stretch priority returns to the design as an open decision; it is
+  not tuned inside an implementation step.

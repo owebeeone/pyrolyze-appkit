@@ -107,5 +107,6 @@ Before any implementation, a family plan and checkpoint under the
 The optional core hook, the core double-`on_unmount` report and the other
 items in the design's Findings section need separate decisions.
 
-Nothing in this lane is committed or pushed. Committing these records needs
-the owner's instruction.
+These records were committed in `pyrolyze-appkit` on the owner's instruction;
+nothing was pushed. The family plan is drafted as
+[AppKitLayoutMountsPlan.md](AppKitLayoutMountsPlan.md).
