@@ -22,7 +22,7 @@ class _FlushFuture(Future):
 
 
 class FlushPoster:
-    """Keep an undispatched runtime flush in the host queue after post failure."""
+    """Queue render-thread work from any thread and retain it if posting fails."""
 
     def __init__(self, boundary):
         self._boundary = boundary
@@ -30,7 +30,6 @@ class FlushPoster:
         self.future = None
 
     def __call__(self, callback):
-        self._boundary.assert_main_thread()
         started = False
 
         def flush():

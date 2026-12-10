@@ -1,6 +1,9 @@
+import os
+import subprocess
 import sys
 from pathlib import Path
 from threading import Thread, get_ident
+from time import monotonic
 from types import SimpleNamespace
 
 import pytest
@@ -222,3 +225,69 @@ def test_rejected_compiled_store_render_does_not_publish_native_candidate(native
     assert native.stringValue() == 'recovered'
     assert store.proof.node.mountable is native
     assert store.publications[-1] == (get_ident(), 'recovered')
+
+
+def run_mount_root_grip_worker_publication():
+    from Foundation import NSDate, NSRunLoop
+    from grip_core import GripRegistry, Grok, create_atom_value_tap
+    from grip_pyrolyze import install_grip_session
+    from pyrolyze.compiler import load_transformed_namespace
+    from pyrolyze_appkit.native_host import mount_root
+
+    source = """
+#@pyrolyze
+from grip_pyrolyze import use_grip
+from pyrolyze.api import pyrolyze
+from pyrolyze_appkit.generated_library import AppKitUiLibrary as AK
+
+@pyrolyze
+def scene(grip, record):
+    value = use_grip(grip)
+    record(value)
+    AK.label(value=value)
+"""
+    component = load_transformed_namespace(source, module_name='appkit_grip_worker')['scene']
+    registry = GripRegistry()
+    grip = registry.add('label', 'initial')
+    grok = Grok(registry)
+    tap = create_atom_value_tap(grip, initial='initial')
+    grok.main_presentation_context.register_tap(tap)
+    errors, renders = [], []
+    owner = get_ident()
+    try:
+        root = mount_root(component, grip, lambda value: renders.append((get_ident(), value)),
+                          configure_store=lambda store: install_grip_session(store, grok),
+                          report_error=errors.append)
+        try:
+            native = root.view
+            assert native.stringValue() == 'initial'
+            worker = Thread(target=lambda: tap.set('worker update'))
+            worker.start()
+            worker.join()
+            assert native.stringValue() == 'initial'
+
+            deadline = monotonic() + 2
+            while native.stringValue() != 'worker update' and monotonic() < deadline:
+                NSRunLoop.currentRunLoop().runUntilDate_(NSDate.dateWithTimeIntervalSinceNow_(0.01))
+
+            assert native.stringValue() == 'worker update'
+            assert root.view is native
+            assert renders[-1] == (owner, 'worker update')
+            assert all(thread == owner for thread, _ in renders)
+            assert errors == []
+        finally:
+            root.close()
+    finally:
+        grok.close()
+
+
+@pytest.mark.parametrize('mode', ['transactional', 'direct'])
+def test_mount_root_accepts_worker_notifications_from_grip(mode):
+    command = ('import sys; sys.path.insert(0, "tests"); '
+               'from test_native_store_publication import run_mount_root_grip_worker_publication; '
+               'run_mount_root_grip_worker_publication()')
+    env = {**os.environ, 'PYROLYZE_RUNTIME_MODE': mode,
+           'PYTHONPATH': os.pathsep.join(('src', os.environ.get('PYTHONPATH', '')))}
+    result = subprocess.run([sys.executable, '-c', command], env=env, capture_output=True,
+                            text=True, timeout=30)
+    assert result.returncode == 0, result.stderr

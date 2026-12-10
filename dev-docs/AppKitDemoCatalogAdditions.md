@@ -16,9 +16,9 @@ mounts design, the stack parameters, or the size props.
   payloads, and releases what it holds on disposal.
 - `native_host` loads the controllers only when a demo kind is first used, so
   importing the host needs no extra AppKit classes.
-- Each kind's value prop (the prop that native editing can change) is written
-  back on every update. A handler that rejects a change therefore restores the
-  declared value, as `toggle` and `text` already do.
+- Native controls reapply editable value props on update so a handler can
+  reject an edit. `code_view` applies `value` only when the rendered prop
+  changes, preserving native edits during unrelated updates.
 - Prop writes are silent: events raised while the engine writes a native
   object are dropped.
 - Families: `containers` (box), `display` (paragraph, progress), `editors`
@@ -91,20 +91,9 @@ Choices:
 - `row`/`column` still have no alignment or edge-inset props. Use an
   `on_mount` handler for `setAlignment_`/`setEdgeInsets_`, as the existing
   prototype demo does.
-- `mount_root` has no ingress for store notifications that arrive off the
-  main thread, so a Grip tap that publishes from a worker thread fails its
-  flush. Async Grip providers need the `NativeProof` route with
-  `boundary.wrap_store` (`examples/grip_appkit_demo.py`), or must publish
-  through `AppHelper.callAfter`. This limitation predates these additions.
-- User-editable values (`code_view` `value`, and the other props the user can
-  change) are written back from the last rendered props whenever an update
-  reaches the control, even when the control itself did not re-render. A
-  render that lags the user's typing can therefore rewrite the text and move
-  the caret. Found by the file compare demo's checker (text corrupted between
-  keystrokes in Transactional mode). The demo works around it by re-rendering
-  the editor's value on every keystroke and recognising its own recent texts.
-  Suggested fix in the engine: write a user-editable value back only when its
-  rendered prop changed. Not fixed here.
+- An asynchronously updated model can still send `code_view` an older edit
+  as a changed value. The file compare demo uses Grip Pyrolyze's
+  `BufferedTextInput` to preserve newer drafts through those echoes.
 
 ## Tests
 

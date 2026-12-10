@@ -1,17 +1,14 @@
 #@pyrolyze
-"""Authored native Grip demo; the host supplies an ingress-safe store reader.
-
-Entry point: form(runtime, read, on_exit). The bound host reader accepts (grip, ctx)
-and returns ExternalStoreRef; authored reads use slotted(read, grip, ctx).
-"""
+"""Authored native demo using standard Grip bindings."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from functools import partial
 
+from grip_pyrolyze import use_grip
 from grip_pyrolyze_demo.demo_runtime import DemoRuntime
-from pyrolyze.api import keyed, pyrolyze, slotted
+from pyrolyze.api import keyed, pyrolyze
 from pyrolyze_appkit._generated.facade import AppKitA1UiLibrary as Native
 
 
@@ -43,9 +40,9 @@ def _calculator_callback(runtime: DemoRuntime, key: str):
 
 
 @pyrolyze
-def counter_panel(runtime: DemoRuntime, read) -> None:
-    count_value = slotted(read, runtime.grips.COUNT, runtime.main_context)
-    current_time = slotted(read, runtime.grips.CURRENT_TIME, runtime.main_context)
+def counter_panel(runtime: DemoRuntime) -> None:
+    count_value = use_grip(runtime.grips.COUNT, runtime.main_context)
+    current_time = use_grip(runtime.grips.CURRENT_TIME, runtime.main_context)
     count = int(count_value or 0)
 
     with Native.column(frame=((0, 0), (220, 712))):
@@ -72,8 +69,8 @@ def counter_panel(runtime: DemoRuntime, read) -> None:
 
 
 @pyrolyze
-def calculator_panel(runtime: DemoRuntime, read) -> None:
-    display = slotted(read, runtime.grips.CALC_DISPLAY, runtime.main_context)
+def calculator_panel(runtime: DemoRuntime) -> None:
+    display = use_grip(runtime.grips.CALC_DISPLAY, runtime.main_context)
 
     with Native.column(frame=((0, 0), (280, 712))):
         Native.label(frame=((0, 0), (280, 24)), value="Calculator")
@@ -89,18 +86,18 @@ def calculator_panel(runtime: DemoRuntime, read) -> None:
 
 
 @pyrolyze
-def weather_column(runtime: DemoRuntime, read, column: str) -> None:
+def weather_column(runtime: DemoRuntime, column: str) -> None:
     ctx = runtime.column_contexts[column]
     grips = runtime.weather_grips
-    location = slotted(read, grips.WEATHER_LOCATION, ctx)
-    geo_label = slotted(read, grips.GEO_LABEL, ctx)
-    temp = slotted(read, grips.WEATHER_TEMP_C, ctx)
-    humidity = slotted(read, grips.WEATHER_HUMIDITY, ctx)
-    wind = slotted(read, grips.WEATHER_WIND_SPEED, ctx)
-    wind_dir = slotted(read, grips.WEATHER_WIND_DIR, ctx)
-    rain = slotted(read, grips.WEATHER_RAIN_PCT, ctx)
-    sunny = slotted(read, grips.WEATHER_SUNNY_PCT, ctx)
-    uv = slotted(read, grips.WEATHER_UV_INDEX, ctx)
+    location = use_grip(grips.WEATHER_LOCATION, ctx)
+    geo_label = use_grip(grips.GEO_LABEL, ctx)
+    temp = use_grip(grips.WEATHER_TEMP_C, ctx)
+    humidity = use_grip(grips.WEATHER_HUMIDITY, ctx)
+    wind = use_grip(grips.WEATHER_WIND_SPEED, ctx)
+    wind_dir = use_grip(grips.WEATHER_WIND_DIR, ctx)
+    rain = use_grip(grips.WEATHER_RAIN_PCT, ctx)
+    sunny = use_grip(grips.WEATHER_SUNNY_PCT, ctx)
+    uv = use_grip(grips.WEATHER_UV_INDEX, ctx)
 
     with Native.column(frame=((0, 0), (292, 628))):
         Native.label(frame=((0, 0), (292, 24)), value=f"Location {column}")
@@ -120,8 +117,8 @@ def weather_column(runtime: DemoRuntime, read, column: str) -> None:
 
 
 @pyrolyze
-def weather_panel(runtime: DemoRuntime, read) -> None:
-    provider_value = slotted(read, runtime.grips.WEATHER_PROVIDER_NAME, runtime.main_context)
+def weather_panel(runtime: DemoRuntime) -> None:
+    provider_value = use_grip(runtime.grips.WEATHER_PROVIDER_NAME, runtime.main_context)
     provider = provider_value or "meteo"
 
     with Native.column(frame=((0, 0), (600, 712))):
@@ -138,16 +135,16 @@ def weather_panel(runtime: DemoRuntime, read) -> None:
                 on_click=lambda: runtime.set_weather_provider("mock"),
             )
         with Native.row(frame=((0, 0), (600, 628))):
-            weather_column(runtime, read, "A")
-            weather_column(runtime, read, "B")
+            weather_column(runtime, "A")
+            weather_column(runtime, "B")
 
 
 @pyrolyze
-def form(runtime: DemoRuntime, read, on_exit) -> None:
-    current_tab = slotted(read, runtime.grips.CURRENT_TAB, runtime.main_context)
+def form(runtime: DemoRuntime, on_exit) -> None:
+    current_tab = use_grip(runtime.grips.CURRENT_TAB, runtime.main_context)
     # Keep shared models subscribed while their panels are not mounted.
-    count = slotted(read, runtime.grips.COUNT, runtime.main_context)
-    display = slotted(read, runtime.grips.CALC_DISPLAY, runtime.main_context)
+    count = use_grip(runtime.grips.COUNT, runtime.main_context)
+    display = use_grip(runtime.grips.CALC_DISPLAY, runtime.main_context)
     with Native.view(frame=((0, 0), (1240, 760))):
         with Native.column(frame=((24, 24), (1192, 712))):
             with Native.row(frame=((0, 0), (600, 36))):
@@ -156,8 +153,8 @@ def form(runtime: DemoRuntime, read, on_exit) -> None:
                 Native.button(frame=((0, 0), (160, 36)), title="Weather", on_click=lambda: runtime.set_tab("weather"))
                 Native.button(frame=((0, 0), (96, 36)), title="Exit", on_click=on_exit)
             if current_tab == "calc":
-                calculator_panel(runtime, read)
+                calculator_panel(runtime)
             elif current_tab == "weather":
-                weather_panel(runtime, read)
+                weather_panel(runtime)
             else:
-                counter_panel(runtime, read)
+                counter_panel(runtime)

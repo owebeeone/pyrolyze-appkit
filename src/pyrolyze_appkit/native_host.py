@@ -247,6 +247,10 @@ class _AppKitEngine(MountableEngine):
         self.boundary.assert_main_thread()
         self._validate_role_props(self._spec_for(element.kind), element.props)
         node = super().update(node, element, slot_id=slot_id, call_site_id=call_site_id)
+        # A code editor can have newer native edits while the model catches
+        # up. Core already applies a changed value through the ordinary path.
+        if node.spec.kind == 'code_view':
+            return node
         # Native editing can change controlled values without changing element history.
         name = _VALUE_PROPS.get(node.spec.kind)
         if name is not None and element.props.get(name, MISSING) is not MISSING:
@@ -848,7 +852,12 @@ def mount_root(
     report_error: Callable[[BaseException], None] | None = None,
     configure_store: Callable[[AppContextStore], None] | None = None,
 ) -> AppKitRoot:
-    """Mount ``component(*args)`` as a root in a new native AppKit host."""
+    """Mount ``component(*args)`` as a root in a new native AppKit host.
+
+    Store notifications can arrive from worker threads. The default dispatcher
+    queues them on the macOS main thread. A supplied ``post`` must accept calls
+    from any thread and deliver callbacks on the main thread.
+    """
     meta = getattr(component, '_pyrolyze_meta', None)
     if not isinstance(meta, ComponentMetadata) or meta._func is None:
         raise RuntimeError(

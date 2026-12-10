@@ -80,6 +80,18 @@ def test_code_view_user_edit_selection_and_scroll_events(harness):
     assert (edits, lines, scrolls) == ([], [], [])
 
 
+def test_code_view_keeps_native_draft_when_only_highlights_change(harness):
+    node, native, _ = code_view(harness, value='abc')
+    text = native.documentView()
+    text.insertText_replacementRange_('!', (3, 0))
+
+    harness.update(node, 'code_view', value='abc', highlights=((0, 1, '#FFFFFF'),))
+
+    assert str(text.string()) == 'abc!'
+    harness.update(node, 'code_view', value='replacement')
+    assert str(text.string()) == 'replacement'
+
+
 def test_code_view_model_value_replaces_only_the_differing_middle(harness):
     node, native, _ = code_view(harness, value='alpha\nbeta\ngamma\n')
     text = native.documentView()

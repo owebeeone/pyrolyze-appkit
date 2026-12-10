@@ -8,7 +8,6 @@ from Foundation import NSBundle, NSProcessInfo
 
 import pyrolyze  # Install the compiler hook before importing authored modules.
 from pyrolyze.runtime import dirtyof
-from grip_pyrolyze import use_grip
 from grip_pyrolyze_demo.demo_runtime import DemoRuntime
 from pyrolyze_appkit._native_proof import AppKit, AppHelper, NativeProof, NSObject
 
@@ -53,12 +52,9 @@ class GripAppKitDemo(NativeProof):
         self.context.set_flush_poster(post_flush)
         self.boundary.run(self._mount)
 
-    def read(self, grip, context):
-        return self.boundary.wrap_store(use_grip(grip, context))
-
     def _mount(self):
         def render_root():
-            self.form(self.context, dirtyof(), self.runtime, self.read, self.close)
+            self.form(self.context, dirtyof(), self.runtime, self.close)
         self.context.mount(render_root)
         self.publish_committed()
         self._layout_root()
