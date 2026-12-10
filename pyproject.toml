@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyrolyze-appkit"
-version = "0.0.0+backends.split"
+version = "0.1.0rc1"
 description = "Native macOS AppKit backend for Pyrolyze using PyObjC"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
