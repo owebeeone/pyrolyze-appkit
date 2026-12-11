@@ -28,7 +28,8 @@ def test_managed_windows_and_close_requests(mode: str) -> None:
             confirming, set_confirming = use_state(False)
             center, set_center = use_state(True)
             title, set_title = use_state("Document")
-            controls.update(set_center=set_center, set_title=set_title)
+            min_width, set_min_width = use_state(350)
+            controls.update(set_center=set_center, set_title=set_title, set_min_width=set_min_width)
 
             def request_close():
                 events.append("requested")
@@ -36,7 +37,10 @@ def test_managed_windows_and_close_requests(mode: str) -> None:
 
             with WindowRoot():
                 if editing:
-                    with Window(title, width=410, height=230, center=center, on_close_requested=request_close):
+                    with Window(
+                        title, width=410, height=230, min_width=min_width, min_height=200,
+                        center=center, on_close_requested=request_close,
+                    ):
                         AK.paragraph(value="Edits")
                         with mount(child_windows):
                             Window("Inspector")
@@ -67,6 +71,7 @@ def test_managed_windows_and_close_requests(mode: str) -> None:
             assert root.view is document.contentView()
             content = document.contentRectForFrameRect_(document.frame())
             assert (content.size.width, content.size.height) == (410, 230), content
+            assert tuple(document.contentMinSize()) == (350, 200)
             assert document.parentWindow() is None and peer.parentWindow() is None
             assert not document.isVisible() and not peer.isVisible()
 
@@ -88,6 +93,13 @@ def test_managed_windows_and_close_requests(mode: str) -> None:
             controls["set_center"](True)
             drain()
             assert document.frame().origin == origin
+            controls["set_min_width"](490)
+            drain()
+            assert tuple(document.contentMinSize()) == (490, 200)
+            assert tuple(document.contentRectForFrameRect_(document.frame()).size) == (490, 230)
+            controls["set_min_width"](0)
+            drain()
+            assert tuple(document.contentMinSize()) == (0, 200)
 
             document.performClose_(None)
             assert document.isVisible() and events == []

@@ -74,11 +74,27 @@ class ManagedAppKitWindow:
 
     def set_width(self, width: int) -> None:
         size = self.window.contentRectForFrameRect_(self.window.frame()).size
-        self.window.setContentSize_((width, size.height))
+        self._resize_content(width, size.height)
 
     def set_height(self, height: int) -> None:
         size = self.window.contentRectForFrameRect_(self.window.frame()).size
-        self.window.setContentSize_((size.width, height))
+        self._resize_content(size.width, height)
+
+    def set_min_width(self, width: int) -> None:
+        self._set_content_minimum(width, self.window.contentMinSize().height)
+
+    def set_min_height(self, height: int) -> None:
+        self._set_content_minimum(self.window.contentMinSize().width, height)
+
+    def _resize_content(self, width: float, height: float) -> None:
+        minimum = self.window.contentMinSize()
+        self.window.setContentSize_((max(width, minimum.width), max(height, minimum.height)))
+
+    def _set_content_minimum(self, width: float, height: float) -> None:
+        self.window.setContentMinSize_((width, height))
+        size = self.window.contentRectForFrameRect_(self.window.frame()).size
+        if size.width < width or size.height < height:
+            self._resize_content(size.width, size.height)
 
     def set_center(self, center: bool) -> None:
         if center and self.window.isVisible():

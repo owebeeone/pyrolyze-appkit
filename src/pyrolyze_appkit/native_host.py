@@ -388,6 +388,8 @@ class _AppKitEngine(MountableEngine):
         Updates are sparse, so the merged set is validated before any prop of
         the view changes, including the props that go to core.
         """
+        if not isinstance(native, AppKit.NSView):
+            return None
         changes = {name: props[name] for name in SIZE_PROPS if name in props}
         if not changes:
             return None
