@@ -1,5 +1,6 @@
-"""Native AppKit window and engine for committed Pyrolyze UI trees."""
+"""Native AppKit host and engine for committed Pyrolyze UI trees."""
 
+from collections import ChainMap
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -16,13 +17,23 @@ except ImportError as error:
     raise RuntimeError('Install pyobjc-framework-Cocoa to run the Pyrolyze AppKit backend') from error
 
 from pyrolyze.api import MISSING, ComponentMetadata, UIElement
+from pyrolyze.backends.model import TypeRef
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode
 from pyrolyze.backends.mounts import mount_values_for
 from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
 
+try:
+    from pyrolyze.backends.windows import WINDOW_KIND, WINDOW_ROOT_KIND, WindowSet, make_window_specs
+except ModuleNotFoundError as error:
+    # The original view-root API also supports Pyrolyze versions before WindowRoot.
+    if error.name != 'pyrolyze.backends.windows':
+        raise
+    WindowSet = None
+
 from ._contracts import MainThreadBoundary
 from ._proof_manifest import DEMO_KIND_NAMES, proof_window_spec
 from .generated_library import AppKitUiLibrary
+from .managed_window import ManagedAppKitWindow
 from .placement import (
     SIZE_PROPS, SizeLayouts, StackDefaults, StackLayouts, apply_stack_values, apply_stretch,
     arrive_axis_value, deactivate_stretch, validate_views_params,
@@ -77,8 +88,9 @@ def _stack_defaults():
 
 
 class _AppKitEngine(MountableEngine):
-    def __init__(self, boundary):
+    def __init__(self, boundary, close_dispatcher):
         self.boundary = boundary
+        self._close_dispatcher = close_dispatcher
         self.connections = {}
         self._retired_connections = {}
         self.objects = {}
@@ -100,7 +112,11 @@ class _AppKitEngine(MountableEngine):
         self._deferred_axis = {}
         # Demo catalog kinds: id(native) -> the controller applying its props.
         self.controllers = {}
-        super().__init__(AppKitUiLibrary.WIDGET_SPECS, connect_event_signal=self.connect,
+        specs = AppKitUiLibrary.WIDGET_SPECS
+        if WindowSet is not None:
+            content_type = TypeRef('AppKit.NSView', AppKit.NSView)
+            specs = ChainMap(make_window_specs(ManagedAppKitWindow, content_type), specs)
+        super().__init__(specs, connect_event_signal=self.connect,
                          capture_placement=self._capture_native_placement,
                          restore_placement=self._restore_native_placement,
                          dispose_mountable=self._dispose_unless_deferred)
@@ -109,7 +125,12 @@ class _AppKitEngine(MountableEngine):
         self.boundary.assert_main_thread()
         self._validate_role_props(spec, props)
         # Track construction before setters/events can fail, including partial trees.
-        native = self._mountable_type_for(spec)(frame=props.get('frame', ((0, 0), (240, 40))))
+        if WindowSet is not None and spec.kind == WINDOW_ROOT_KIND:
+            native = WindowSet()
+        elif WindowSet is not None and spec.kind == WINDOW_KIND:
+            native = ManagedAppKitWindow(self.boundary, self._close_dispatcher)
+        else:
+            native = self._mountable_type_for(spec)(frame=props.get('frame', ((0, 0), (240, 40))))
         self.objects[id(native)] = native
         controller_type = _controller_type(spec.kind)
         if controller_type is not None:
@@ -284,6 +305,8 @@ class _AppKitEngine(MountableEngine):
             editor.setString_(value)
 
     def _capture_native_placement(self, native):
+        if not isinstance(native, AppKit.NSView):
+            return None
         parent = native.superview()
         if isinstance(parent, AppKit.NSStackView):
             siblings = list(parent.arrangedSubviews())
@@ -452,6 +475,14 @@ class _AppKitEngine(MountableEngine):
     def dispose(self, native):
         self.boundary.assert_main_thread()
         self._fence_connections(native)
+        if isinstance(native, ManagedAppKitWindow):
+            native.dispose()
+            self.objects.pop(id(native), None)
+            return
+        if WindowSet is not None and isinstance(native, WindowSet):
+            native.sync_windows(())
+            self.objects.pop(id(native), None)
+            return
         # Nothing is restored on a disposed view. A disposed stack's weight
         # constraints are deactivated with its record.
         layout = self.stack_layouts.drop_view(native)
@@ -610,7 +641,7 @@ class _AppKitEngine(MountableEngine):
 
 
 class NativeAppKitHost:
-    """Own a single window and reconcile one committed root on the main thread."""
+    """Reconcile a view or application root on the AppKit main thread."""
 
     def __init__(
         self,
@@ -626,27 +657,85 @@ class NativeAppKitHost:
         initializer_values = (content_rect, AppKit.NSWindowStyleMaskTitled | AppKit.NSWindowStyleMaskResizable
                               | AppKit.NSWindowStyleMaskClosable | AppKit.NSWindowStyleMaskMiniaturizable,
                               AppKit.NSBackingStoreBuffered, False)
-        self.window = AppKit.NSWindow(**dict(zip(window_spec.constructor_params, initializer_values, strict=True)))
-        self.window.setReleasedWhenClosed_(False)
-        self.window.setTitle_(title)
-        self.engine = _AppKitEngine(self.boundary)
+        self._legacy_window = AppKit.NSWindow(**dict(zip(window_spec.constructor_params, initializer_values, strict=True)))
+        self._legacy_window.setReleasedWhenClosed_(False)
+        self._legacy_window.setTitle_(title)
+        self.engine = _AppKitEngine(self.boundary, post)
         self.node = None
         self.accepted = None
+        self._shown = False
+        self._using_managed_windows = False
         self._root_cleanup_pending = False
         self._close_requested = False
         self._cleanup_pending = False
         self._teardown_active = False
+
+    @property
+    def windows(self) -> tuple[AppKit.NSWindow, ...]:
+        """The current top-level windows, in the order declared by the root."""
+        if self.node is None:
+            return ()
+        if self._using_managed_windows:
+            native = self.node.mountable
+            if isinstance(native, ManagedAppKitWindow):
+                return (native.window,)
+            return tuple(window.window for window in native.windows)
+        return (self._legacy_window,)
+
+    @property
+    def window(self) -> AppKit.NSWindow | None:
+        """The host window for view roots, or the first WindowRoot window."""
+        if self._using_managed_windows:
+            windows = self.windows
+            return windows[0] if windows else None
+        return self._legacy_window
+
+    @window.setter
+    def window(self, window: AppKit.NSWindow) -> None:
+        if self._using_managed_windows:
+            raise AttributeError('managed windows come from the mounted root')
+        self._legacy_window = window
+
+    def _show_managed_root(self) -> None:
+        if self.node is None:
+            return
+        native = self.node.mountable
+        if isinstance(native, ManagedAppKitWindow):
+            native.present()
+        else:
+            native.show()
+
     def show(self) -> None:
-        self.boundary.run(lambda: self.window.makeKeyAndOrderFront_(None))
+        def show_root() -> None:
+            self._shown = True
+            if self._using_managed_windows:
+                self._show_managed_root()
+            else:
+                self._legacy_window.makeKeyAndOrderFront_(None)
+
+        self.boundary.run(show_root)
 
     def reconcile(self, elements: Sequence[UIElement]) -> None:
         """Synchronously apply committed output, rebuilding after an apply failure."""
         self.boundary.run(lambda: self._publish(elements))
 
-    def _attach_direct_root(self, node: MountedMountableNode) -> None:
+    def _attach_root(self, node: MountedMountableNode) -> None:
+        was_managed = self._using_managed_windows
         self.node = node
-        self.window.setContentView_(node.mountable)
-        node.mountable.setAutoresizingMask_(AppKit.NSViewWidthSizable | AppKit.NSViewHeightSizable)
+        native = node.mountable
+        self._using_managed_windows = isinstance(native, ManagedAppKitWindow) or (
+            WindowSet is not None and isinstance(native, WindowSet)
+        )
+        if self._using_managed_windows:
+            if self._shown:
+                if not was_managed:
+                    self._legacy_window.orderOut_(None)
+                self._show_managed_root()
+        else:
+            self._legacy_window.setContentView_(native)
+            native.setAutoresizingMask_(AppKit.NSViewWidthSizable | AppKit.NSViewHeightSizable)
+            if self._shown and was_managed:
+                self._legacy_window.makeKeyAndOrderFront_(None)
 
     def _raise_lifecycle_errors(self) -> None:
         errors = self.engine.take_lifecycle_errors()
@@ -656,9 +745,8 @@ class NativeAppKitHost:
             raise ExceptionGroup("mountable lifecycle handlers failed", errors)
 
     def _apply(self, element):
-        self.node = self.engine.mount(element) if self.node is None else self.engine.update(self.node, element)
-        self.window.setContentView_(self.node.mountable)
-        self.node.mountable.setAutoresizingMask_(AppKit.NSViewWidthSizable | AppKit.NSViewHeightSizable)
+        node = self.engine.mount(element) if self.node is None else self.engine.update(self.node, element)
+        self._attach_root(node)
 
     def _publish(self, elements: Sequence[UIElement], *, allow_empty: bool = False) -> None:
         self.boundary.assert_main_thread()
@@ -710,11 +798,11 @@ class NativeAppKitHost:
             errors.append(error)
         self._root_cleanup_pending = True
         try:
-            self.window.setContentView_(AppKit.NSView())
+            self._legacy_window.setContentView_(AppKit.NSView())
         except BaseException as error:
             errors.append(error)
             try:
-                self.window.setContentView_(None)
+                self._legacy_window.setContentView_(None)
             except BaseException as error:
                 errors.append(error)
             else:
@@ -723,7 +811,7 @@ class NativeAppKitHost:
             self._root_cleanup_pending = False
         if self._root_cleanup_pending:
             try:
-                self.window.orderOut_(None)
+                self._legacy_window.orderOut_(None)
             except BaseException as error:
                 errors.append(error)
         return errors
@@ -734,7 +822,7 @@ class NativeAppKitHost:
             errors = self._clear_native_tree()
             window_failed = False
             try:
-                self.window.close()
+                self._legacy_window.close()
             except BaseException as error:
                 errors.append(error)
                 window_failed = True
@@ -777,7 +865,18 @@ class AppKitRoot:
 
     @property
     def view(self) -> object | None:
-        return None if self.host.node is None else self.host.node.mountable
+        node = self.host.node
+        if node is None:
+            return None
+        if self.host._using_managed_windows:
+            window = self.host.window
+            return window.contentView() if window is not None else None
+        return node.mountable
+
+    @property
+    def windows(self) -> tuple[AppKit.NSWindow, ...]:
+        """The current top-level windows, in the order declared by the root."""
+        return self.host.windows
 
     def show(self) -> None:
         self.host.show()
@@ -854,6 +953,9 @@ def mount_root(
 ) -> AppKitRoot:
     """Mount ``component(*args)`` as a root in a new native AppKit host.
 
+    A ``WindowRoot`` owns top-level windows. A standalone ``Window`` owns its
+    native window. A view root uses the host's ``content_rect`` and ``title``.
+
     Store notifications can arrive from worker threads. The default dispatcher
     queues them on the macOS main thread. A supplied ``post`` must accept calls
     from any thread and deliver callbacks on the main thread.
@@ -877,14 +979,14 @@ def mount_root(
         context = DirectRenderContext(
             engine=host.engine,
             app_context_store=store,
-            on_root_replaced=host._attach_direct_root,
+            on_root_replaced=host._attach_root,
         )
         root = AppKitRoot(host=host, context=context)
         context.set_flush_poster(root.post_flush)
         try:
             def _mount_direct() -> None:
                 mounted = context.mount(component, *args)
-                host._attach_direct_root(mounted)
+                host._attach_root(mounted)
                 host._raise_lifecycle_errors()
 
             host.boundary.run(_mount_direct)
