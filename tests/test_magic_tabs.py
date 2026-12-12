@@ -7,10 +7,11 @@ import sys
 import pytest
 
 
-def test_appkit_magic_tabs_lifecycle() -> None:
+@pytest.mark.parametrize("case", ["lifetime", "queued-selection", "rejected-selection"])
+def test_appkit_magic_tabs_native_flow(case: str) -> None:
     pytest.importorskip("AppKit")
     result = subprocess.run(
-        [sys.executable, "-c", _SCENARIO],
+        [sys.executable, "-c", _HARNESS + _CASES[case]],
         env={**os.environ, "PYROLYZE_RUNTIME_MODE": "transactional"},
         capture_output=True,
         text=True,
@@ -19,7 +20,7 @@ def test_appkit_magic_tabs_lifecycle() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-_SCENARIO = r'''
+_HARNESS = r'''
 from AppKit import NSButton, NSSegmentedControl
 from Foundation import NSDate, NSRunLoop
 
@@ -100,6 +101,20 @@ def open_tab(label, region="left"):
     return result.tab_id
 
 
+
+
+def activate_segment(strip, index):
+    strip.setSelectedSegment_(index)
+    strip.sendAction_to_(strip.action(), strip.target())
+
+
+def strips(window):
+    return [view for view in descendants(window.contentView()) if isinstance(view, NSSegmentedControl)]
+'''
+
+
+_CASES = {
+    "lifetime": '''
 events = []
 workbench = Workbench(("left", "right"), bind, allow_detach=True)
 root = mount_root(namespace["app"], workbench)
@@ -186,3 +201,60 @@ assert [event for event in events if event[1] == "Other"][-2:] == [
 ]
 assert events.count(("release", "Other")) == 1
 '''
+,
+    "queued-selection": '''
+events = []
+workbench = Workbench(("left", "right"), bind)
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    a = open_tab("A")
+    b = open_tab("B")
+    open_tab("C")
+    drain()
+    old_strip, = strips(main)
+    assert isinstance(workbench.move(a, region="left"), Applied)
+    before = workbench.snapshot
+    assert old_strip.labelForSegment_(1) == "B"
+    activate_segment(old_strip, 1)
+    drain()
+    new_strip, = strips(main)
+    assert old_strip is not new_strip and old_strip.target() is None
+    assert workbench.snapshot.active == b
+    assert workbench.snapshot.revision == before.revision + 1
+    assert new_strip.selectedSegment() == 0 and set(visible_buttons(main)) == {"B 0"}
+finally:
+    root.close()
+''',
+    "rejected-selection": '''
+events = []
+
+
+def guarded_bind(request):
+    if request.descriptor == "Invalid":
+        activate_segment(strip, 0)
+        drain()
+        raise ValueError("open rejected")
+    return bind(request)
+
+
+workbench = Workbench(("left", "right"), guarded_bind)
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    open_tab("A")
+    b = open_tab("B")
+    drain()
+    strip, = strips(main)
+    before = workbench.snapshot
+    assert before.active == b and strip.selectedSegment() == 1
+    assert isinstance(workbench.open("Invalid", region="left"), Rejected)
+    drain()
+    assert workbench.snapshot is before
+    assert strip.selectedSegment() == 1 and set(visible_buttons(main)) == {"B 0"}
+finally:
+    root.close()
+''',
+}

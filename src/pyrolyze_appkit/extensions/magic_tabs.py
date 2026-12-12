@@ -1,15 +1,24 @@
 #@pyrolyze
 """Native AppKit panes and owned windows for a Magic Tabs workbench."""
 
+from __future__ import annotations
+
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, use_effect, use_memo
-from pyrolyze.magic_tabs import Arrangement, Floating, Region, Tab, TabId, Workbench
+from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
 from pyrolyze.windows import Window
 from pyrolyze_appkit.generated_library import AppKitUiLibrary as AK
+
+
+if TYPE_CHECKING:
+    from AppKit import NSSegmentedControl
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class _View(Protocol):
@@ -53,13 +62,75 @@ def _labels(tabs: tuple[Tab, ...]) -> tuple[str, ...]:
     return tuple(tab.title for tab in tabs)
 
 
-def _selected_index(tabs: tuple[Tab, ...], selected: TabId | None) -> int | None:
-    return next((i for i, tab in enumerate(tabs) if tab.id == selected), None)
+def _selected_index(tab_ids: tuple[TabId, ...], selected: TabId | None) -> int | None:
+    return next((index for index, tab_id in enumerate(tab_ids) if tab_id == selected), None)
 
 
-def _select(workbench: Workbench, region_id: str, tabs: tuple[Tab, ...], index: int) -> None:
-    if 0 <= index < len(tabs):
-        workbench.select(tabs[index].id, from_region=region_id)
+def _report_selection_error(error: Exception) -> None:
+    _LOGGER.error("AppKit Magic Tabs selection failed", exc_info=error)
+
+
+@dataclass(slots=True)
+class _StripBinding:
+    tab_ids: tuple[TabId, ...]
+    target: object
+    previous_target: object
+    previous_action: bytes | str | None
+
+
+@dataclass(slots=True)
+class _PaneSelection:
+    workbench: Workbench
+    region_id: str
+    _current: NSSegmentedControl | None = None
+    _strips: dict[NSSegmentedControl, _StripBinding] = field(default_factory=dict)
+
+    def mount(self, tab_ids: tuple[TabId, ...], strip: NSSegmentedControl) -> None:
+        from pyrolyze_appkit.native_host import _Target
+
+        target = _Target.alloc().init()
+        target.invoke = self._capture
+        target.report_failure = _report_selection_error
+        self._strips[strip] = _StripBinding(tab_ids, target, strip.target(), strip.action())
+        self._current = strip
+        strip.setTarget_(target)
+        strip.setAction_("activate:")
+
+    def unmount(self, strip: NSSegmentedControl) -> None:
+        binding = self._strips.pop(strip)
+        strip.setTarget_(binding.previous_target)
+        strip.setAction_(binding.previous_action)
+        if self._current is strip:
+            self._current = None
+
+    def _capture(self, strip: NSSegmentedControl) -> None:
+        from Foundation import NSRunLoop
+
+        binding = self._strips.get(strip)
+        index = strip.selectedSegment()
+        if binding is not None and 0 <= index < len(binding.tab_ids):
+            # Capture the attached ID before a reorder can replace the strip.
+            tab_id = binding.tab_ids[index]
+            NSRunLoop.mainRunLoop().performBlock_(lambda: self._activate(tab_id))
+
+    def _activate(self, tab_id: TabId) -> None:
+        strip = self._current
+        if strip is None or tab_id not in self._strips[strip].tab_ids:
+            return
+        try:
+            if isinstance(self.workbench.select(tab_id, from_region=self.region_id), Rejected):
+                self._restore_selection()
+        except Exception as error:
+            _report_selection_error(error)
+
+    def _restore_selection(self) -> None:
+        strip = self._current
+        if strip is None:
+            return
+        region = next((region for region in self.workbench.snapshot.regions if region.id == self.region_id), None)
+        if region is not None:
+            index = _selected_index(self._strips[strip].tab_ids, region.selected)
+            strip.setSelectedSegment_(index if index is not None else -1)
 
 
 @pyrolyze
@@ -77,15 +148,16 @@ def _TabContents(workbench: Workbench, tab: Tab, visible: bool) -> None:
 
 @pyrolyze
 def _Pane(workbench: Workbench, region: Region) -> None:
+    selection = use_memo(lambda: _PaneSelection(workbench, region.id), deps=(workbench, region.id))
     with AK.column(spacing=6):
         if region.tabs:
-            # Recreate an index-based strip if the attached IDs change. A
-            # queued action from its old labels then loses its native token.
             for tabs in keyed((region.tabs,), key=_tab_ids):
+                tab_ids = _tab_ids(tabs)
                 AK.segmented(
                     labels=_labels(tabs),
-                    selected=_selected_index(tabs, region.selected),
-                    on_select=partial(_select, workbench, region.id, tabs),
+                    selected=_selected_index(tab_ids, region.selected),
+                    on_mount=partial(selection.mount, tab_ids),
+                    on_unmount=selection.unmount,
                 )
         for tab in keyed(region.tabs, key=lambda tab: tab.id):
             with mount(AK.mounts.views(stretch=1)):
