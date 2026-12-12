@@ -944,6 +944,17 @@ class AppKitRoot:
             self.host.close()
 
 
+def _configure_authored_mounts(store: AppContextStore, engine: MountableEngine) -> None:
+    try:
+        from pyrolyze.runtime.authored_mounts import AUTHORED_MOUNT_ENGINE, AUTHORED_MOUNT_ROOT_LIMIT
+    except ModuleNotFoundError as error:
+        if error.name != 'pyrolyze.runtime.authored_mounts':
+            raise
+        return
+    store.provide(AUTHORED_MOUNT_ENGINE, engine)
+    store.provide(AUTHORED_MOUNT_ROOT_LIMIT, 1)
+
+
 def mount_root(
     component: object,
     *args: object,
@@ -975,9 +986,12 @@ def mount_root(
         report_error=report_error,
     )
     store = AppContextStore(host_app=host.window)
+    direct = is_direct_mode()
+    if not direct:
+        _configure_authored_mounts(store, host.engine)
     if configure_store is not None:
         configure_store(store)
-    if is_direct_mode():
+    if direct:
         context = DirectRenderContext(
             engine=host.engine,
             app_context_store=store,
