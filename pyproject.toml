@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pyrolyze-appkit"
-version = "0.1.0rc1"
+version = "0.1.0"
 description = "Native macOS AppKit backend for Pyrolyze using PyObjC"
 readme = "README.md"
 license = "LGPL-2.1-or-later"
@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 authors = [{ name = "Pyrolyze AppKit contributors" }]
 dependencies = [
-  "pyrolyze>=0.1.3,<0.2",
+  "pyrolyze>=0.1.4,<0.2",
   "pyobjc-framework-Cocoa; sys_platform == 'darwin'",
 ]
 

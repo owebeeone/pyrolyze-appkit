@@ -92,7 +92,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: owebeeone/pyrolyze
-          ref: 988395f57ed45c7f2a412b64e85b0b92a693f352 # v0.1.3, offline generator tools
+          ref: 64c8f4443c942085589e0d664a7b29404556365c # v0.1.4, offline generator tools
           path: test-dependencies/pyrolyze
           persist-credentials: false
 
@@ -115,7 +115,7 @@ jobs:
       - name: Install the release wheel and test dependencies
         run: |
           python -m pip install dist/*.whl \
-            'pyrolyze==0.1.3' 'grip-pyrolyze==0.1.1' 'pytest>=7' ./test-dependencies/grip-py-demo
+            'pyrolyze==0.1.4' 'grip-pyrolyze==0.1.1' 'pytest>=7' ./test-dependencies/grip-py-demo
           python -I -c 'import AppKit, pyrolyze_appkit'
 
       - name: Test the release wheel on macOS

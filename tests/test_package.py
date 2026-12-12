@@ -9,7 +9,7 @@ def test_package_import_does_not_load_native_frameworks() -> None:
 
     import pyrolyze_appkit
 
-    assert pyrolyze_appkit.__version__ == "0.0.0+backends.split"
+    assert pyrolyze_appkit.__version__ == "0.1.0"
     assert not ({"AppKit", "Cocoa", "objc"} & (set(sys.modules) - before))
 
 
