@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Protocol
+from weakref import ref
 
 from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, slotted, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
@@ -74,7 +75,7 @@ class _StripBinding:
     previous_action: bytes | str | None
 
 
-@dataclass(slots=True)
+@dataclass(slots=True, weakref_slot=True)
 class _PaneSelection:
     workbench: Workbench
     region_id: str
@@ -113,7 +114,20 @@ class _PaneSelection:
         index = strip.selectedSegment()
         if binding is not None and strip.superview() is not None and 0 <= index < len(binding.tab_ids):
             # Capture the attached ID before a reorder can replace the strip.
-            self.boundary.submit(partial(self._activate, binding.tab_ids[index]))
+            tab_id = binding.tab_ids[index]
+            owner = ref(self)
+
+            def deliver() -> None:
+                selection = owner()
+                if selection is None:
+                    return
+                boundary = selection.boundary
+                boundary._submit(partial(selection._activate, tab_id), post=False)
+                boundary._drain()
+
+            # Root shutdown drains admitted work before tearing down its view.
+            # Wait for the dispatcher before putting the action on that queue.
+            self.boundary._post(deliver)
 
     def _activate(self, tab_id: TabId) -> None:
         strip = self._current

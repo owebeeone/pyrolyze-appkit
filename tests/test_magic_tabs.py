@@ -11,7 +11,7 @@ import pytest
     "case",
     [
         "lifetime", "queued-selection", "rejected-selection", "selection-during-placement",
-        "nested-unmount", "host-dispatch",
+        "nested-unmount", "host-dispatch", "shutdown-selection",
     ],
 )
 def test_appkit_magic_tabs_native_flow(case: str) -> None:
@@ -369,5 +369,44 @@ try:
     assert old_strip.target() is None
 finally:
     root.close()
+''',
+    "shutdown-selection": '''
+for custom_dispatch, deliver_one_tick in [(False, False), (True, False), (True, True)]:
+    events = []
+    posted = []
+    workbench = Workbench(("left", "right"), bind)
+    root = mount_root(namespace["app"], workbench, post=posted.append if custom_dispatch else None)
+    try:
+        root.show()
+        main, = root.windows
+        a = open_tab("A")
+        b = open_tab("B")
+        while posted:
+            posted.pop(0)()
+        drain()
+        strip, = strips(main)
+        assert workbench.snapshot.active == b
+        activations = []
+
+        def observe():
+            if workbench.snapshot.active == a:
+                activations.append(root.closed)
+
+        unsubscribe = workbench._ref().subscribe(observe)
+        try:
+            activate_segment(strip, 0)
+            if deliver_one_tick:
+                posted.pop(0)()
+            root.close()
+            while posted:
+                posted.pop(0)()
+            drain()
+        finally:
+            unsubscribe()
+        assert activations == ([False] if deliver_one_tick else []), activations
+        assert strip.target() is None and strip.action() is None
+        assert events.count(("release", "A")) == events.count(("release", "B")) == 1
+    finally:
+        root.close()
 ''',
 }
