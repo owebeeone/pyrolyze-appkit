@@ -3,22 +3,22 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Protocol
 
-from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, use_effect, use_memo
+from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, slotted, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
+from pyrolyze.runtime import SlotRuntimeContext
+from pyrolyze.runtime.authored_mounts import AUTHORED_MOUNT_ENGINE
 from pyrolyze.windows import Window
 from pyrolyze_appkit.generated_library import AppKitUiLibrary as AK
 
 
 if TYPE_CHECKING:
     from AppKit import NSSegmentedControl
-
-_LOGGER = logging.getLogger(__name__)
+    from pyrolyze_appkit._contracts import MainThreadBoundary
 
 
 class _View(Protocol):
@@ -66,10 +66,6 @@ def _selected_index(tab_ids: tuple[TabId, ...], selected: TabId | None) -> int |
     return next((index for index, tab_id in enumerate(tab_ids) if tab_id == selected), None)
 
 
-def _report_selection_error(error: Exception) -> None:
-    _LOGGER.error("AppKit Magic Tabs selection failed", exc_info=error)
-
-
 @dataclass(slots=True)
 class _StripBinding:
     tab_ids: tuple[TabId, ...]
@@ -82,6 +78,7 @@ class _StripBinding:
 class _PaneSelection:
     workbench: Workbench
     region_id: str
+    boundary: MainThreadBoundary
     _current: NSSegmentedControl | None = None
     _strips: dict[NSSegmentedControl, _StripBinding] = field(default_factory=dict)
 
@@ -90,38 +87,40 @@ class _PaneSelection:
 
         target = _Target.alloc().init()
         target.invoke = self._capture
-        target.report_failure = _report_selection_error
+        target.report_failure = self.boundary._report
         self._strips[strip] = _StripBinding(tab_ids, target, strip.target(), strip.action())
         self._current = strip
         strip.setTarget_(target)
         strip.setAction_("activate:")
 
     def unmount(self, strip: NSSegmentedControl) -> None:
-        binding = self._strips.pop(strip)
-        strip.setTarget_(binding.previous_target)
-        strip.setAction_(binding.previous_action)
         if self._current is strip:
             self._current = None
+        # The old strip can still receive an action until native placement ends.
+        # The completion also runs if host teardown closes the queue.
+        self.boundary.submit(lambda: None).add_done_callback(lambda _future: self._restore_target(strip))
+
+    def _restore_target(self, strip: NSSegmentedControl) -> None:
+        binding = self._strips.pop(strip)
+        try:
+            strip.setAction_(binding.previous_action)
+            strip.setTarget_(binding.previous_target)
+        except Exception as error:
+            self.boundary._report(error)
 
     def _capture(self, strip: NSSegmentedControl) -> None:
-        from Foundation import NSRunLoop
-
         binding = self._strips.get(strip)
         index = strip.selectedSegment()
-        if binding is not None and 0 <= index < len(binding.tab_ids):
+        if binding is not None and strip.superview() is not None and 0 <= index < len(binding.tab_ids):
             # Capture the attached ID before a reorder can replace the strip.
-            tab_id = binding.tab_ids[index]
-            NSRunLoop.mainRunLoop().performBlock_(lambda: self._activate(tab_id))
+            self.boundary.submit(partial(self._activate, binding.tab_ids[index]))
 
     def _activate(self, tab_id: TabId) -> None:
         strip = self._current
         if strip is None or tab_id not in self._strips[strip].tab_ids:
             return
-        try:
-            if isinstance(self.workbench.select(tab_id, from_region=self.region_id), Rejected):
-                self._restore_selection()
-        except Exception as error:
-            _report_selection_error(error)
+        if isinstance(self.workbench.select(tab_id, from_region=self.region_id), Rejected):
+            self._restore_selection()
 
     def _restore_selection(self) -> None:
         strip = self._current
@@ -147,8 +146,8 @@ def _TabContents(workbench: Workbench, tab: Tab, visible: bool) -> None:
 
 
 @pyrolyze
-def _Pane(workbench: Workbench, region: Region) -> None:
-    selection = use_memo(lambda: _PaneSelection(workbench, region.id), deps=(workbench, region.id))
+def _Pane(workbench: Workbench, region: Region, boundary: MainThreadBoundary) -> None:
+    selection = use_memo(lambda: _PaneSelection(workbench, region.id, boundary), deps=(workbench, region.id, boundary))
     with AK.column(spacing=6):
         if region.tabs:
             for tabs in keyed((region.tabs,), key=_tab_ids):
@@ -165,13 +164,23 @@ def _Pane(workbench: Workbench, region: Region) -> None:
                     advertise_mount(tab.mount_name, target=mount_key(tab.mount_name), expose=True)
 
 
+def _host_boundary(*, __pyrolyze_ctx: SlotRuntimeContext) -> MainThreadBoundary:
+    from pyrolyze_appkit.native_host import _AppKitEngine
+
+    engine = __pyrolyze_ctx.get_app_context(AUTHORED_MOUNT_ENGINE)
+    if not isinstance(engine, _AppKitEngine):
+        raise RuntimeError("AppKit Magic Tabs requires a host with authored mount planning")
+    return engine.boundary
+
+
 @pyrolyze
 def DockedTabs(workbench: Workbench, arrangement: Arrangement) -> None:
     """Compose side-by-side regions with native segmented tab selectors."""
+    boundary = slotted(_host_boundary)
     with AK.row(spacing=8):
         for region in keyed(arrangement.regions, key=lambda region: region.id):
             with mount(AK.mounts.views(stretch=1)):
-                with _Pane(workbench, region):
+                with _Pane(workbench, region, boundary):
                     for tab in keyed(region.tabs, key=lambda tab: tab.id):
                         advertise_mount(tab.mount_name, target=mount_key(tab.mount_name), expose=True)
 

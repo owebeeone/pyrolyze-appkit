@@ -7,7 +7,13 @@ import sys
 import pytest
 
 
-@pytest.mark.parametrize("case", ["lifetime", "queued-selection", "rejected-selection"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "lifetime", "queued-selection", "rejected-selection", "selection-during-placement",
+        "nested-unmount", "host-dispatch",
+    ],
+)
 def test_appkit_magic_tabs_native_flow(case: str) -> None:
     pytest.importorskip("AppKit")
     result = subprocess.run(
@@ -254,6 +260,113 @@ try:
     drain()
     assert workbench.snapshot is before
     assert strip.selectedSegment() == 1 and set(visible_buttons(main)) == {"B 0"}
+finally:
+    root.close()
+''',
+    "selection-during-placement": '''
+events = []
+workbench = Workbench(("left", "right"), bind)
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    a = open_tab("A")
+    b = open_tab("B")
+    open_tab("C")
+    drain()
+    old_strip, = strips(main)
+    observed = []
+
+    def place(parent):
+        assert old_strip in parent.arrangedSubviews()
+        assert old_strip.labelForSegment_(0) == "A"
+        activate_segment(old_strip, 0)
+        drain()
+        observed.append(workbench.snapshot.active)
+
+    root.host.engine.placement_probe = place
+    assert isinstance(workbench.move(b, region="left", before=a), Applied)
+    before = workbench.snapshot
+    drain()
+    new_strip, = strips(main)
+    assert observed == [b]
+    assert old_strip is not new_strip and old_strip.target() is None
+    assert workbench.snapshot.active == a
+    assert workbench.snapshot.revision == before.revision + 1
+    assert new_strip.selectedSegment() == 1 and set(visible_buttons(main)) == {"A 0"}
+finally:
+    root.close()
+''',
+    "nested-unmount": '''
+events = []
+observed = []
+
+
+def bind_with_nested_unmount(request):
+    binding = bind(request)
+    if request.descriptor != "C":
+        return binding
+    label, mount_button, unmount_button = binding.context
+
+    def unmount_with_nested_turn(view):
+        unmount_button(view)
+        assert root.host.boundary._active
+        drain()
+        observed.append(workbench.snapshot.active)
+
+    return TabBinding(label, binding.content, (label, mount_button, unmount_with_nested_turn), release=binding.release)
+
+
+workbench = Workbench(("left", "right"), bind_with_nested_unmount)
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    a = open_tab("A")
+    b = open_tab("B")
+    c = open_tab("C")
+    drain()
+    old_strip, = strips(main)
+    assert isinstance(workbench.close(c), Applied)
+    before = workbench.snapshot
+    activate_segment(old_strip, 0)
+    root.show()
+    drain()
+    new_strip, = strips(main)
+    assert observed == [b]
+    assert workbench.snapshot.active == a
+    assert workbench.snapshot.revision == before.revision + 1
+    assert new_strip.selectedSegment() == 0 and set(visible_buttons(main)) == {"A 0"}
+finally:
+    root.close()
+''',
+    "host-dispatch": '''
+events = []
+posted = []
+workbench = Workbench(("left", "right"), bind)
+root = mount_root(namespace["app"], workbench, post=posted.append)
+try:
+    root.show()
+    main, = root.windows
+    a = open_tab("A")
+    b = open_tab("B")
+    open_tab("C")
+    while posted:
+        posted.pop(0)()
+    old_strip, = strips(main)
+    assert isinstance(workbench.move(b, region="left", before=a), Applied)
+    before = workbench.snapshot
+    activate_segment(old_strip, 0)
+    drain()
+    assert workbench.snapshot is before
+    assert set(visible_buttons(main)) == {"C 0"}
+    while posted:
+        posted.pop(0)()
+    new_strip, = strips(main)
+    assert workbench.snapshot.active == a
+    assert workbench.snapshot.revision == before.revision + 1
+    assert new_strip.selectedSegment() == 1 and set(visible_buttons(main)) == {"A 0"}
+    assert old_strip.target() is None
 finally:
     root.close()
 ''',
