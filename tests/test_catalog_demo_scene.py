@@ -131,6 +131,55 @@ def test_box_title_child_placement_and_disposal(harness):
     assert not harness.engine.controllers and not harness.engine.objects
 
 
+def test_box_holds_at_most_one_child(harness):
+    from pyrolyze.api import UIElement
+
+    with pytest.raises(ValueError, match='accepts one root only'):
+        harness.mount('box', (UIElement('label', {'value': 'a'}), UIElement('label', {'value': 'b'})))
+
+
+BOX_MOUNTS = {
+    'inside': (
+        'with AK.box(title="b"):\n'
+        '        with mount(AK.mounts.views(stretch=1)):\n'
+        '            AK.label(value="x")\n'
+    ),
+    'around': (
+        'with AK.row():\n'
+        '        with mount(AK.mounts.views(stretch=1)):\n'
+        '            with AK.box(title="b"):\n'
+        '                AK.label(value="x")\n'
+    ),
+}
+
+
+@pytest.mark.parametrize('case', sorted(BOX_MOUNTS))
+def test_box_mount_takes_no_child_parameters(case):
+    from pyrolyze.compiler import load_transformed_namespace
+    from pyrolyze_appkit.native_host import mount_root
+
+    source = ('#@pyrolyze\nfrom pyrolyze.api import mount, pyrolyze\n'
+              'from pyrolyze_appkit.generated_library import AppKitUiLibrary as AK\n\n'
+              '@pyrolyze\ndef app(ctrl):\n    ' + BOX_MOUNTS[case])
+    namespace = load_transformed_namespace(source, module_name=f'appkit_box_mount_{case}')
+    errors = []
+
+    def mount():
+        return mount_root(namespace['app'], {}, post=lambda callback: callback(), report_error=errors.append,
+                          content_rect=((0, 0), (300, 200)), title='box mount')
+
+    if case == 'inside':
+        with pytest.raises(ValueError, match="Cannot attach child kind 'label' to parent 'box'"):
+            mount()
+        return
+    root = mount()
+    try:
+        box, = root.view.arrangedSubviews()
+        assert box.title() == 'b' and errors == []
+    finally:
+        root.close()
+
+
 SCENE = '''
 #@pyrolyze
 from pyrolyze.api import keyed, mount, pyrolyze, use_state

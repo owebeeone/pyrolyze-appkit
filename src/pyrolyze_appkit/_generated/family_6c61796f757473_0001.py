@@ -63,7 +63,12 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+
+        Children:
+            views: At most one child view; the default mount, so children need no
+                mount() call. The child is placed at its own frame (its frame argument);
+                size props have no effect here.
         """
         call_native(UIElement)(kind='view', props={'frame': frame, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_mount': on_mount, 'on_unmount': on_unmount})
 
-GENERATION = '69a56b6d60d3c07c3e2a52b351b0c35c8ad6559fb1816779acce27a736dda625'
+GENERATION = '3e92f768c02e2461956a6fd2e92efb78a55581edd086bf31689b2f633679bf1c'

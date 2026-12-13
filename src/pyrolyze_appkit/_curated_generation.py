@@ -15,7 +15,7 @@ from pyrolyze.backends.model import (
     UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 
-from ._proof_manifest import proof_signatures, proof_specs
+from ._proof_manifest import MOUNT_NOTES, proof_signatures, proof_specs
 
 
 _LIBRARY = 'AppKitA1UiLibrary'
@@ -75,6 +75,12 @@ def _docstring(spec: UiWidgetSpec) -> list[str]:
     props = [(name, prop.doc) for name, prop in spec.props.items() if prop.doc is not None]
     if props:
         sections.append(['        Props:', *_doc_lines(props)])
+    if spec.mount_points:
+        missing = [name for name in spec.mount_points if (spec.kind, name) not in MOUNT_NOTES]
+        if missing:
+            raise ValueError(f'mount points of {spec.kind!r} need a MOUNT_NOTES entry: {missing}')
+        sections.append(['        Children:',
+                         *_doc_lines((name, MOUNT_NOTES[spec.kind, name]) for name in spec.mount_points)])
     for mount_name, mount in spec.mount_points.items():
         params = [(param.name, param.doc) for param in mount.params if param.doc is not None]
         if params:

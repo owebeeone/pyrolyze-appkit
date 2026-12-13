@@ -17,7 +17,8 @@ validate_generation = pytest.importorskip(
     reason='offline generation requires the core pyrolyze_tools package on PYTHONPATH',
 ).validate_generation
 from pyrolyze_appkit._curated_generation import generate_curated_sources, write_curated_library
-from pyrolyze_appkit._proof_manifest import proof_signatures, proof_specs
+from pyrolyze_appkit import _curated_generation
+from pyrolyze_appkit._proof_manifest import MOUNT_NOTES, proof_signatures, proof_specs
 
 
 @pytest.fixture
@@ -236,6 +237,26 @@ def test_generated_methods_carry_author_docs_from_spec_doc_fields():
         assert 'see pyrolyze_appkit.layout.LayoutPriority' in flat
         assert 'see pyrolyze_appkit.layout.VisibilityPriority' in flat
     assert 'mounts.views' not in ' '.join(stub_docs['view'].split())
+    containers = {kind for kind, spec in proof_specs().items() if spec.mount_points}
+    assert containers == {'view', 'row', 'column', 'box'}
+    assert set(MOUNT_NOTES) == {(kind, name) for kind in containers for name in proof_specs()[kind].mount_points}
+    for kind, spec in proof_specs().items():
+        flat = ' '.join(stub_docs[kind].split()) if stub_docs[kind] else ''
+        if kind not in containers:
+            assert 'Children:' not in flat
+            continue
+        for name in spec.mount_points:
+            assert f'Children: {name}: {MOUNT_NOTES[kind, name]}' in flat
+    box = ' '.join(stub_docs['box'].split())
+    assert 'At most one child view' in box and 'pinned to all four edges' in box
+
+
+def test_generation_refuses_a_mount_point_without_a_note(monkeypatch):
+    notes = dict(MOUNT_NOTES)
+    del notes['box', 'views']
+    monkeypatch.setattr(_curated_generation, 'MOUNT_NOTES', notes)
+    with pytest.raises(ValueError, match="mount points of 'box' need a MOUNT_NOTES entry"):
+        generate_curated_sources(maximum_kinds=2)
 
 
 def test_spec_doc_fields_reach_the_loaded_catalog(generated_package):

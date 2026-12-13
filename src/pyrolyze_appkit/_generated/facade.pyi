@@ -62,6 +62,12 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+
+        Children:
+            views: At most one child view; the default mount, so children need no
+                mount() call. The child is pinned to all four edges of the box's content
+                area, so inside a row or column the box takes its size from the child.
+                Put a row or column in the box to hold several views.
         """
         ...
 
@@ -277,6 +283,11 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+
+        Children:
+            views: Any number of child views, arranged top to bottom in order; the
+                default mount, so children need no mount() call unless they set child
+                parameters.
 
         Child parameters, set with mount(mounts.views(...)):
             stretch: An integer of 0 or more: weight of the free space along the stack
@@ -742,6 +753,11 @@ class AppKitA1UiLibrary:
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
 
+        Children:
+            views: Any number of child views, arranged leading to trailing in order; the
+                default mount, so children need no mount() call unless they set child
+                parameters.
+
         Child parameters, set with mount(mounts.views(...)):
             stretch: An integer of 0 or more: weight of the free space along the stack
                 axis, shared among siblings with a positive weight; 0 or None means not
@@ -1190,5 +1206,10 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+
+        Children:
+            views: At most one child view; the default mount, so children need no
+                mount() call. The child is placed at its own frame (its frame argument);
+                size props have no effect here.
         """
         ...

@@ -66,7 +66,13 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+
+        Children:
+            views: At most one child view; the default mount, so children need no
+                mount() call. The child is pinned to all four edges of the box's content
+                area, so inside a row or column the box takes its size from the child.
+                Put a row or column in the box to hold several views.
         """
         call_native(UIElement)(kind='box', props={'frame': frame, 'title': title, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_mount': on_mount, 'on_unmount': on_unmount})
 
-GENERATION = '69a56b6d60d3c07c3e2a52b351b0c35c8ad6559fb1816779acce27a736dda625'
+GENERATION = '3e92f768c02e2461956a6fd2e92efb78a55581edd086bf31689b2f633679bf1c'

@@ -66,6 +66,11 @@ class AppKitA1UiLibrary:
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
 
+        Children:
+            views: Any number of child views, arranged top to bottom in order; the
+                default mount, so children need no mount() call unless they set child
+                parameters.
+
         Child parameters, set with mount(mounts.views(...)):
             stretch: An integer of 0 or more: weight of the free space along the stack
                 axis, shared among siblings with a positive weight; 0 or None means not
@@ -141,6 +146,11 @@ class AppKitA1UiLibrary:
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
 
+        Children:
+            views: Any number of child views, arranged leading to trailing in order; the
+                default mount, so children need no mount() call unless they set child
+                parameters.
+
         Child parameters, set with mount(mounts.views(...)):
             stretch: An integer of 0 or more: weight of the free space along the stack
                 axis, shared among siblings with a positive weight; 0 or None means not
@@ -170,4 +180,4 @@ class AppKitA1UiLibrary:
         """
         call_native(UIElement)(kind='row', props={'frame': frame, 'spacing': spacing, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_mount': on_mount, 'on_unmount': on_unmount})
 
-GENERATION = '69a56b6d60d3c07c3e2a52b351b0c35c8ad6559fb1816779acce27a736dda625'
+GENERATION = '3e92f768c02e2461956a6fd2e92efb78a55581edd086bf31689b2f633679bf1c'

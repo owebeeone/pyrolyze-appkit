@@ -71,4 +71,4 @@ class AppKitA1UiLibrary:
         """
         call_native(UIElement)(kind='switch', props={'frame': frame, 'checked': checked, 'enabled': enabled, 'min_width': min_width, 'max_width': max_width, 'min_height': min_height, 'max_height': max_height, 'on_toggle': on_toggle, 'on_mount': on_mount, 'on_unmount': on_unmount})
 
-GENERATION = '69a56b6d60d3c07c3e2a52b351b0c35c8ad6559fb1816779acce27a736dda625'
+GENERATION = '3e92f768c02e2461956a6fd2e92efb78a55581edd086bf31689b2f633679bf1c'

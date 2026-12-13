@@ -35,7 +35,7 @@ prop is omitted.
 
 | Kind | AppKit class | Props (default) | Events (payload) |
 | --- | --- | --- | --- |
-| `box` | `NSBox` subclass `AppKitBox` | `title` ('') | none. One child, pinned to the content view's edges |
+| `box` | `NSBox` subclass `AppKitBox` | `title` ('') | none. Up to one child in the `views` mount; see Mount Points |
 | `paragraph` | `NSTextField` (wrapping label) | `value` (''), `style` ('body'), `alignment` ('left'), `color` (None), `wrap_width` (0) | none |
 | `progress` | `NSProgressIndicator` | `value` (None = indeterminate, animated), `max_value` (100), `style` ('bar') | none |
 | `popup` | `NSPopUpButton` | `items` (()), `selected` (None), `enabled` (True) | `on_select(str)` |
@@ -78,6 +78,33 @@ Choices:
   `on_select_line` reports the caret's line on every selection change,
   including the moves made while typing.
 
+## Mount Points
+
+The catalog has four kinds that take children. Each has one mount point,
+`views`, which accepts AppKit views and is the default mount, so a child needs
+no `mount()` call. The window's `content` mount (one view, required) belongs to
+the host, not to the catalog.
+
+| Kind | Children | Child parameters | Placement |
+| --- | --- | --- | --- |
+| `view` | 0 or 1 | none | The child keeps its own frame (its `frame` argument). Size props have no effect. |
+| `row` | any number | `stretch`, `hugging`, `compression`, `spacing_after`, `visibility` | Arranged leading to trailing, in order, by the `NSStackView`. |
+| `column` | any number | same as `row` | Arranged top to bottom, in order. |
+| `box` | 0 or 1 | none | Added for the demos. The child goes into the box's content view and is pinned to all four of its edges, so inside a row or column the box takes its size from the child. To hold several views, put a `row` or `column` in the box. |
+
+A second child in `view` or `box` raises `ValueError` ("A1 plain view accepts
+one root only"). The `row` and `column` parameters are specified in
+`AppKitLayoutMountsDesign.md`. The box's mount has none, so
+`mount(mounts.views(stretch=1))` around the box's child fails with core's
+"Cannot attach child kind" error. The same mount around the box itself, inside
+a row or column, works as for any other child.
+
+Every mount point has a one-line note in `MOUNT_NOTES` in
+`src/pyrolyze_appkit/_proof_manifest.py`. The generator prints these notes
+under a "Children:" heading in each container's method docstring, and it
+refuses to generate when a mount point has no note, so a new container kind
+cannot ship with its children undocumented.
+
 ## Known gaps
 
 - `top_line` set to its current value again does not scroll. To scroll to the
@@ -100,5 +127,5 @@ Choices:
 `tests/test_catalog_demo_kinds.py` covers each control kind: creation, prop
 updates in place, events through the native target, value write-back,
 validation, and disposal. `tests/test_catalog_demo_scene.py` covers the code
-view, the box, and a compiled scene where derived state flows through retained
+view, the box (including its one-child limit and its parameterless mount), and a compiled scene where derived state flows through retained
 controls. The scene runs in both Transactional and Direct Mode.

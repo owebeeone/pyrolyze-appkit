@@ -158,6 +158,20 @@ _DEMO_KINDS = (
     ), (('on_change', 'activate:', 'tuple[str, ...]'),)),
 )
 DEMO_KIND_NAMES = frozenset(entry[0] for entry in _DEMO_KINDS)
+# One line per (kind, mount point), printed under "Children:" in the generated
+# docstrings. The generator refuses a mount point that has no entry here.
+_DEFAULT_MOUNT = 'the default mount, so children need no mount() call'
+MOUNT_NOTES = frozendict({
+    ('view', 'views'): (f'At most one child view; {_DEFAULT_MOUNT}. The child is placed at its own frame '
+                        '(its frame argument); size props have no effect here.'),
+    ('row', 'views'): (f'Any number of child views, arranged leading to trailing in order; {_DEFAULT_MOUNT} '
+                       'unless they set child parameters.'),
+    ('column', 'views'): (f'Any number of child views, arranged top to bottom in order; {_DEFAULT_MOUNT} '
+                          'unless they set child parameters.'),
+    ('box', 'views'): (f'At most one child view; {_DEFAULT_MOUNT}. The child is pinned to all four edges of '
+                       "the box's content area, so inside a row or column the box takes its size from the "
+                       'child. Put a row or column in the box to hold several views.'),
+})
 # Size props take effect only inside a row or column. They have no native setter,
 # so core skips them; the AppKit engine applies them as constraints.
 _SIZE_NOTE = ('0 or more; a minimum may not exceed the maximum. Unset by default. Takes effect only while '
