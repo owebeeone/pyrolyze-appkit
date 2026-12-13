@@ -10,8 +10,9 @@ import pytest
 @pytest.mark.parametrize(
     "case",
     [
+        "splitter", "crowded",
         "lifetime", "queued-selection", "rejected-selection", "selection-during-placement",
-        "nested-unmount", "host-dispatch", "shutdown-selection",
+        "nested-unmount", "host-dispatch", "shutdown-selection", "native-docking", "cross-workbench-release",
     ],
 )
 def test_appkit_magic_tabs_native_flow(case: str) -> None:
@@ -27,11 +28,11 @@ def test_appkit_magic_tabs_native_flow(case: str) -> None:
 
 
 _HARNESS = r'''
-from AppKit import NSButton, NSSegmentedControl
+from AppKit import NSButton, NSPopUpButton, NSSegmentedControl
 from Foundation import NSDate, NSRunLoop
 
 from pyrolyze.compiler import load_transformed_namespace
-from pyrolyze.magic_tabs import Applied, Rejected, TabBinding, Workbench
+from pyrolyze.magic_tabs import Applied, LayoutVariant, PaneGroup, Rejected, TabBinding, Workbench
 from pyrolyze_appkit.native_host import mount_root
 
 namespace = load_transformed_namespace("""
@@ -64,6 +65,12 @@ def surface(workbench: Workbench, arrangement: Arrangement) -> None:
 def app(workbench: Workbench) -> None:
     with WindowRoot():
         WorkbenchView(workbench, surface)
+
+@pyrolyze
+def pair(first: Workbench, second: Workbench) -> None:
+    with WindowRoot():
+        WorkbenchView(first, surface)
+        WorkbenchView(second, surface)
 """, module_name="appkit_magic_tabs_fixture")
 
 
@@ -80,7 +87,8 @@ def bind(request):
         events.append(("unmount", label))
 
     events.append(("bind", label))
-    return TabBinding(label, namespace["inspector"], (label, mount_button, unmount_button), release=release)
+    return TabBinding(label, namespace["inspector"], (label, mount_button, unmount_button), context_label=label,
+                      release=release)
 
 
 def descendants(view):
@@ -92,7 +100,7 @@ def descendants(view):
 def visible_buttons(window):
     return {
         str(view.title()): view for view in descendants(window.contentView())
-        if isinstance(view, NSButton) and not view.isHiddenOrHasHiddenAncestor()
+        if isinstance(view, NSButton) and not isinstance(view, NSPopUpButton) and not view.isHiddenOrHasHiddenAncestor()
     }
 
 
@@ -120,6 +128,144 @@ def strips(window):
 
 
 _CASES = {
+    "crowded": '''
+events = []
+workbench = Workbench(("left",), bind)
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    main.setContentSize_((400, 360))
+    ids = [open_tab("Same" if i < 2 else "Project " + str(i)) for i in range(14)]
+    drain()
+    button, = (view for view in descendants(main.contentView()) if isinstance(view, NSPopUpButton))
+    strip, = strips(main)
+    assert button.numberOfItems() == 15 and "14" in button.itemAtIndex_(0).title()
+    assert "Project 13" in button.itemAtIndex_(0).title()
+    assert button.itemAtIndex_(1).title() != button.itemAtIndex_(2).title()
+    segments = strip.accessibilityChildren()[0].accessibilityChildren()
+    widths = [item.accessibilityFrame().size.width for item in segments]
+    assert len(widths) == len(ids) and min(widths) >= 16
+    assert sum(widths) <= strip.bounds().size.width + 2
+    assert "Project 13" in strip.toolTipForSegment_(13)
+    assert strip.toolTipForSegment_(0) != strip.toolTipForSegment_(1)
+    assert button.itemAtIndex_(14).state() == 1
+    before = workbench.snapshot
+    action = button.itemAtIndex_(3)
+    delegate = button.menu().delegate()
+    delegate.menu_willHighlightItem_(button.menu(), action)
+    assert workbench.snapshot is before and "Project 2 0" in visible_buttons(main)
+    delegate.menuDidClose_(button.menu())
+    assert "Project 13 0" in visible_buttons(main)
+    button.selectItem_(action)
+    button.sendAction_to_(button.action(), button.target())
+    drain()
+    assert workbench.presentation.active == ids[2]
+    assert "Project 2" in button.itemAtIndex_(0).title()
+finally:
+    root.close()
+''',
+    "splitter": '''
+from AppKit import NSApplication, NSEvent, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp
+events = []
+workbench = Workbench(("left", "right"), bind)
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    open_tab("Inspector")
+    open_tab("Resident", region="right")
+    drain()
+    grip, = (view for view in descendants(main.contentView()) if view.identifier() == "magic-tabs-splitter")
+    left = next(view for view in strips(main) if view.labelForSegment_(0) == "Inspector").superview()
+    old = left.frame().size.width
+    before = workbench.snapshot
+    start = grip.convertPoint_toView_((2, 25), None)
+    def send(kind, delta):
+        event = NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            kind, (start.x + delta, start.y), 0, 0.0, main.windowNumber(), None, 1, 1, 1.0,
+        )
+        NSApplication.sharedApplication().sendEvent_(event)
+        drain()
+    send(NSEventTypeLeftMouseDown, 0)
+    send(NSEventTypeLeftMouseDragged, 72)
+    assert left.frame().size.width == old + 72 and workbench.snapshot is before
+    send(NSEventTypeLeftMouseUp, 72)
+    assert left.frame().size.width == old + 72 and workbench.snapshot.tabs == before.tabs
+    assert workbench.snapshot.revision == before.revision + 1
+finally:
+    root.close()
+''',
+    "cross-workbench-release": '''
+from AppKit import NSApplication, NSEvent, NSEventTypeKeyDown, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp
+
+events = []
+first = Workbench(("left", "right"), bind)
+second = Workbench(("left", "right"), bind)
+root = mount_root(namespace["pair"], first, second)
+try:
+    root.show()
+    windows = tuple(root.windows)
+    assert len(windows) == 2
+    for x, window, desk in zip((40, 550), windows, (first, second), strict=True):
+        window.setContentSize_((420, 300))
+        window.setFrameOrigin_((x, 200))
+        assert isinstance(desk.open("Left", region="left"), Applied)
+        assert isinstance(desk.open("Right", region="right"), Applied)
+    drain()
+
+    def points(window):
+        controls = sorted(strips(window), key=lambda strip: strip.convertPoint_toView_((0, 0), None).x)
+        result = []
+        for strip in controls:
+            group, = strip.accessibilityChildren()
+            rect = group.accessibilityChildren()[0].accessibilityFrame()
+            result.append(window.convertPointFromScreen_((rect.origin.x + 4, rect.origin.y + rect.size.height / 2)))
+        return result
+
+    def marker(window):
+        return next(view for view in descendants(window.contentView()) if view.identifier() == "magic-tabs-drop-marker")
+
+    def send(window, kind, point):
+        event = NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            kind, point, 0, 0.0, window.windowNumber(), None, 1, 1, 1.0,
+        )
+        NSApplication.sharedApplication().sendEvent_(event)
+
+    directions = (((windows[0], first), (windows[1], second)), ((windows[1], second), (windows[0], first)))
+    for index, ((old_window, old), (new_window, new)) in enumerate(directions):
+        start, target = points(old_window)
+        new_start, new_target = points(new_window)
+        before, new_before = old.snapshot, new.snapshot
+        send(old_window, NSEventTypeLeftMouseDown, start)
+        send(old_window, NSEventTypeLeftMouseDragged, target)
+        old_window.displayIfNeeded()
+        drain()
+        assert marker(old_window).painted is not None
+        send(old_window, NSEventTypeLeftMouseUp, target)
+        assert old.snapshot is before
+        send(new_window, NSEventTypeLeftMouseDown, new_start)
+        send(new_window, NSEventTypeLeftMouseDragged, new_target)
+        newer_cue = marker(new_window).cue
+        assert newer_cue is not None
+        drain()
+        assert old.snapshot is before and new.snapshot is new_before, "another workbench's press supersedes the posted release"
+        assert marker(new_window).cue is newer_cue
+        if index == 0:
+            escape = NSEvent.keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode_(
+                NSEventTypeKeyDown, (0, 0), 0, 0.0, new_window.windowNumber(), None, "\x1b", "\x1b", False, 53,
+            )
+            NSApplication.sharedApplication().sendEvent_(escape)
+        else:
+            new_window.displayIfNeeded()
+            drain()
+            assert marker(new_window).painted is newer_cue
+            send(new_window, NSEventTypeLeftMouseUp, new_target)
+            drain()
+            assert old.snapshot is before and new.snapshot.revision == new_before.revision + 1
+finally:
+    root.close()
+''',
     "lifetime": '''
 events = []
 workbench = Workbench(("left", "right"), bind, allow_detach=True)
@@ -408,5 +554,330 @@ for custom_dispatch, deliver_one_tick in [(False, False), (True, False), (True, 
         assert events.count(("release", "A")) == events.count(("release", "B")) == 1
     finally:
         root.close()
+''',
+    "native-docking": '''
+from AppKit import NSApplication, NSEvent, NSEventTypeKeyDown, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp
+from AppKit import NSBackingStoreBuffered, NSColor, NSRectFill, NSView, NSWindow, NSWindowAbove, NSWindowStyleMaskBorderless
+
+class CueFringeCover(NSView):
+    def isOpaque(self):
+        return True
+
+    def drawRect_(self, dirty):
+        NSColor.redColor().setFill()
+        NSRectFill(dirty)
+
+class DropChildView(NSView):
+    def mouseDown_(self, _event):
+        self.presses += 1
+
+events = []
+workbench = Workbench(("left", "right"), bind, allow_detach=True, responsive=(
+    LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
+    LayoutVariant("narrow", "single", "single"),
+))
+root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    main.setContentSize_((680, 400))
+    drain()
+    inspector = open_tab("Inspector")
+    resident = open_tab("Resident", region="right")
+    drain()
+    visible_buttons(main)["Inspector 0"].performClick_(None)
+    drain()
+    a, b = sorted(strips(main), key=lambda strip: strip.convertPoint_toView_((0, 0), None).x)
+    left_native = a.superview()
+    marker, = (view for view in descendants(main.contentView()) if view.identifier() == "magic-tabs-drop-marker")
+
+    def point(strip):
+        group, = strip.accessibilityChildren()
+        rect = group.accessibilityChildren()[0].accessibilityFrame()
+        return main.convertPointFromScreen_((rect.origin.x + 4, rect.origin.y + rect.size.height / 2))
+
+    def send(kind, p, window=None):
+        destination = main if window is None else window
+        event = NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            kind, p, 0, 0.0, destination.windowNumber(), None, 1, 1, 1.0,
+        )
+        NSApplication.sharedApplication().sendEvent_(event)
+
+    source, target = point(a), point(b)
+    before = workbench.snapshot
+    send(NSEventTypeLeftMouseDown, source)
+    send(NSEventTypeLeftMouseDragged, target)
+    send(NSEventTypeLeftMouseUp, target)
+    drain()
+    assert workbench.snapshot is before
+
+    def cover_target(destination, local=False, fractional=False):
+        content = main.contentView()
+        container = b.superview() if local else content
+        p = container.convertPoint_fromView_(destination, None)
+        x = p.x - (0.125 if fractional else 10)
+        cover = NSButton.alloc().initWithFrame_(((x, p.y - 10), (20, 20)))
+        container.addSubview_(cover)
+        assert content.hitTest_(destination) is cover
+        return cover
+
+    for local, fractional in ((False, False), (False, True), (True, False)):
+        destination = (round(target.x) + 0.25, target.y) if fractional else target
+        for when in ("hover", "painted", "queued"):
+            cover = cover_target(destination, local, fractional) if when == "hover" else None
+            send(NSEventTypeLeftMouseDown, source)
+            send(NSEventTypeLeftMouseDragged, destination)
+            main.displayIfNeeded()
+            drain()
+            assert (marker.cue is None) == (when == "hover"), (local, fractional, when)
+            if when == "painted":
+                cover = cover_target(destination, local, fractional)
+            send(NSEventTypeLeftMouseUp, destination)
+            if when == "queued":
+                cover = cover_target(destination, local, fractional)
+            drain()
+            assert workbench.snapshot is before, (local, fractional, when)
+            cover.removeFromSuperview()
+
+    send(NSEventTypeLeftMouseDown, source)
+    send(NSEventTypeLeftMouseDragged, target)
+    main.displayIfNeeded()
+    escape = NSEvent.keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode_(
+        NSEventTypeKeyDown, (0, 0), 0, 0.0, main.windowNumber(), None, "\x1b", "\x1b", False, 53,
+    )
+    NSApplication.sharedApplication().sendEvent_(escape)
+    send(NSEventTypeLeftMouseUp, target)
+    drain()
+    assert workbench.snapshot is before
+
+    def preview(start, destination):
+        send(NSEventTypeLeftMouseDown, start)
+        send(NSEventTypeLeftMouseDragged, destination)
+        main.displayIfNeeded()
+        drain()
+
+    def queued_release(destination):
+        posted = []
+        boundary = root.host.boundary
+        post = boundary._post
+        boundary._post = posted.append
+        try:
+            send(NSEventTypeLeftMouseUp, destination)
+        finally:
+            boundary._post = post
+        deliver, = posted
+        return deliver
+
+    destination = b.superview()
+    width, height = destination.bounds().size
+    centre = destination.convertPoint_toView_((width / 2, height / 2), None)
+    preview(source, centre)
+    assert "Inspector" in marker.feedback.badge.text
+    assert marker.feedback.active.edge is None and "Join" in marker.feedback.active.text
+    assert {"above", "below"} <= {zone.edge for zone in marker.feedback.zones}
+    assert marker.painted is not None and marker.painted.incoming is not None
+    NSApplication.sharedApplication().sendEvent_(escape)
+    assert marker.feedback is None and workbench.snapshot is before
+
+    # A new press revokes the previously posted drop without clearing the new cue.
+    preview(source, target)
+    assert marker.painted is not None
+    send(NSEventTypeLeftMouseUp, target)
+    send(NSEventTypeLeftMouseDown, target)
+    send(NSEventTypeLeftMouseDragged, source)
+    newer = marker.cue
+    assert newer is not None and newer.pane.region == "left"
+    drain()
+    assert workbench.snapshot is before and marker.cue is newer
+    NSApplication.sharedApplication().sendEvent_(escape)
+
+    # A new press in an owned non-key window also supersedes the old release.
+    preview(source, target)
+    deliver = queued_release(target)
+    frame = main.convertRectToScreen_(((10, 160), (40, 40)))
+    child = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+        frame, NSWindowStyleMaskBorderless, NSBackingStoreBuffered, False,
+    )
+    child.setReleasedWhenClosed_(False)
+    child_view = DropChildView.alloc().initWithFrame_(child.contentView().bounds())
+    child_view.presses = 0
+    child.setContentView_(child_view)
+    try:
+        main.addChildWindow_ordered_(child, NSWindowAbove)
+        child.orderFrontRegardless()
+        assert not child.isKeyWindow()
+        send(NSEventTypeLeftMouseDown, (15, 15), child)
+        assert child_view.presses == 1
+        deliver()
+        drain()
+        assert workbench.snapshot is before
+    finally:
+        main.removeChildWindow_(child)
+        child.close()
+
+    # A non-key window can cover a stroke while leaving the original strip accessible.
+    for when in ("before-paint", "painted", "queued"):
+        send(NSEventTypeLeftMouseDown, source)
+        send(NSEventTypeLeftMouseDragged, target)
+        cue = marker.cue
+        stroke, = marker.strokes(cue)
+        frame = main.convertRectToScreen_(marker.convertRect_toView_(stroke, None))
+        if when != "before-paint":
+            main.displayIfNeeded()
+            drain()
+            assert marker.painted == cue
+        if when == "queued":
+            send(NSEventTypeLeftMouseUp, target)
+        cover = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+            frame, NSWindowStyleMaskBorderless, NSBackingStoreBuffered, False,
+        )
+        cover.setReleasedWhenClosed_(False)
+        cover.setBackgroundColor_(NSColor.redColor())
+        try:
+            main.addChildWindow_ordered_(cover, NSWindowAbove)
+            cover.orderFrontRegardless()
+            assert not cover.isKeyWindow() and main.contentView().hitTest_(target) is b
+            if when == "before-paint":
+                main.displayIfNeeded()
+                drain()
+                assert marker.painted is None
+            if when != "queued":
+                send(NSEventTypeLeftMouseUp, target)
+            drain()
+            assert workbench.snapshot is before, when
+        finally:
+            main.removeChildWindow_(cover)
+            cover.close()
+
+    target_pane = b.superview()
+    original = target_pane.frame()
+    for when in ("painted", "queued"):
+        preview(source, target)
+        assert marker.painted is not None
+        deliver = queued_release(target) if when == "queued" else None
+        target_pane.setFrame_(((original.origin.x - 0.125, original.origin.y), original.size))
+        assert target_pane.frame().origin.x != original.origin.x
+        if deliver is None:
+            send(NSEventTypeLeftMouseUp, target)
+        else:
+            # Deliver before a later layout pass restores the original frame.
+            deliver()
+        drain()
+        assert workbench.snapshot is before, when
+        target_pane.setFrame_(original)
+
+    # A cover wholly outside the native strip must leave the clipped insertion valid.
+    preview(source, target)
+    assert marker.painted is not None
+    strip_frame = b.convertRect_toView_(b.bounds(), marker)
+    stroke, = marker.strokes(marker.painted)
+    assert stroke.origin.x >= strip_frame.origin.x
+    fringe = ((strip_frame.origin.x - 0.75, stroke.origin.y + 2), (0.5, 4))
+    cover = CueFringeCover.alloc().initWithFrame_(marker.convertRect_toView_(fringe, marker.superview()))
+    marker.superview().addSubview_(cover)
+    try:
+        send(NSEventTypeLeftMouseUp, target)
+        drain()
+    finally:
+        cover.removeFromSuperview()
+
+    assert workbench.snapshot.revision == before.revision + 1
+    left, right = workbench.presentation.regions
+    assert left.tabs == () and tuple(tab.id for tab in right.tabs) == (inspector, resident)
+    assert right.selected == inspector and "Inspector 1" in visible_buttons(main)
+    assert events.count(("bind", "Inspector")) == 1
+
+    strip, = strips(main)
+    before_empty = workbench.snapshot
+    empty_frame = left_native.frame()
+    for location, offset, cover_x in (("outline", 0.625, 0.0625), ("outside", 0.375, -0.25)):
+        left_native.setFrame_(((empty_frame.origin.x + 10 + offset, empty_frame.origin.y), empty_frame.size))
+        empty = left_native.convertPoint_toView_((empty_frame.size.width / 2, empty_frame.size.height / 2), None)
+        preview(point(strip), empty)
+        cue = marker.painted
+        assert cue is not None and cue.incoming is not None and cue.edge is None
+        exact_left = cue.pane.native_bounds[0]
+        assert exact_left != cue.pane.bounds[0]
+        assert min(stroke[0][0] for stroke in marker.strokes(cue)) == exact_left
+        rect = left_native.convertRect_toView_(((cover_x, 50), (0.125, 4)), marker.superview())
+        cover = CueFringeCover.alloc().initWithFrame_(rect)
+        marker.superview().addSubview_(cover)
+        try:
+            if location == "outline":
+                send(NSEventTypeLeftMouseUp, empty)
+                drain()
+                assert workbench.snapshot is before_empty
+            else:
+                queued_release(empty)()
+                drain()
+        finally:
+            cover.removeFromSuperview()
+        left_native.setFrame_(empty_frame)
+    assert tuple(region.id for region in workbench.presentation.regions) == ("left", "right")
+    assert workbench.snapshot.revision == before_empty.revision + 1
+    assert workbench.presentation.regions[0].tabs[0].id == inspector
+    workbench.move(inspector, region="right", before=resident)
+    drain()
+    strip, = strips(main)
+    pane = strip.superview()
+    old = pane.frame()
+    pane.setFrame_(((old.origin.x - 0.625, old.origin.y), old.size))
+    fractional_edge = pane.convertPoint_toView_((pane.bounds().size.width - 0.125, pane.bounds().size.height / 2), None)
+    send(NSEventTypeLeftMouseDown, point(strip))
+    send(NSEventTypeLeftMouseDragged, fractional_edge)
+    assert marker.cue is not None and marker.cue.edge == "right"
+    NSApplication.sharedApplication().sendEvent_(escape)
+    pane.setFrame_(old)
+    edge = pane.convertPoint_toView_((pane.bounds().size.width - 0.25, pane.bounds().size.height / 2), None)
+    outside = pane.convertPoint_toView_((pane.bounds().size.width, pane.bounds().size.height / 2), None)
+    send(NSEventTypeLeftMouseDown, point(strip))
+    send(NSEventTypeLeftMouseDragged, outside)
+    assert marker.cue is None
+    send(NSEventTypeLeftMouseDragged, edge)
+    main.displayIfNeeded()
+    drain()
+    assert marker.painted is not None and marker.painted.edge == "right"
+    send(NSEventTypeLeftMouseUp, edge)
+    drain()
+    split = next(region.id for region in workbench.presentation.regions if region.id not in ("left", "right"))
+    retained, incoming = sorted(strips(main), key=lambda item: item.superview().frame().origin.x)
+    expected = (int(old.size.width) - 4) // 2
+    assert retained.superview().frame().size.width == expected, (
+        old, retained.superview().frame(), incoming.superview().frame(), main.contentView().frame(),
+    )
+    assert incoming.superview().frame().origin.x == old.origin.x + expected + 4
+    assert incoming.superview().frame().size.width == old.size.width - expected - 4
+
+    assert isinstance(workbench.detach(inspector), Applied)
+    drain()
+    floater, = main.childWindows()
+    assert "Inspector 1" in visible_buttons(floater)
+    floater.performClose_(None)
+    drain()
+    wide = workbench.snapshot
+    main.setContentSize_((390, 400))
+    drain()
+    assert workbench.snapshot is wide and len(workbench.presentation.regions) == 1
+    button, = (view for view in descendants(main.contentView()) if isinstance(view, NSPopUpButton))
+    assert button.numberOfItems() == 3 and "Resident" in button.itemAtIndex_(1).title()
+    action = button.itemAtIndex_(1)
+    delegate = button.menu().delegate()
+    delegate.menu_willHighlightItem_(button.menu(), action)
+    assert workbench.presentation.active == inspector and "Resident 0" in visible_buttons(main)
+    delegate.menuDidClose_(button.menu())
+    assert "Inspector 1" in visible_buttons(main)
+    button.selectItem_(action)
+    button.sendAction_to_(button.action(), button.target())
+    drain()
+    assert workbench.presentation.active == resident
+    main.setContentSize_((680, 400))
+    drain()
+    assert tuple(region.id for region in workbench.presentation.regions) == ("left", "right", split)
+    assert "Inspector 1" in visible_buttons(main)
+    workbench.close(inspector)
+    drain()
+    assert events.count(("release", "Inspector")) == 1
+finally:
+    root.close()
 ''',
 }
