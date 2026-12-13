@@ -10,7 +10,7 @@ import pytest
 @pytest.mark.parametrize(
     "case",
     [
-        "splitter", "crowded",
+        "splitter", "crowded", "scroll",
         "lifetime", "queued-selection", "rejected-selection", "selection-during-placement",
         "nested-unmount", "host-dispatch", "shutdown-selection", "native-docking", "cross-workbench-release",
     ],
@@ -128,6 +128,61 @@ def strips(window):
 
 
 _CASES = {
+    "scroll": '''
+from types import SimpleNamespace
+from unittest.mock import patch
+from AppKit import NSEvent, NSEventMaskScrollWheel, NSEventTypeScrollWheel
+from pyrolyze_appkit.extensions import _tab_docking
+
+events = []
+workbench = Workbench(("left",), bind)
+# Feed wheel deltas into the registered monitor with real window coordinates.
+with patch.object(_tab_docking, "NSEvent", wraps=NSEvent) as native:
+    root = mount_root(namespace["app"], workbench)
+try:
+    root.show()
+    main, = root.windows
+    ids = [open_tab("Project " + str(i)) for i in range(12)]
+    drain()
+    strip, = strips(main)
+    mask, monitor = native.addLocalMonitorForEventsMatchingMask_handler_.call_args.args
+    assert mask & NSEventMaskScrollWheel
+
+    def scroll(view, dx, dy, precise=False, momentum=0):
+        w, h = view.bounds().size
+        point = view.convertPoint_toView_((w / 2, h / 2), None)
+        event = SimpleNamespace(type=lambda: NSEventTypeScrollWheel, window=lambda: main,
+            locationInWindow=lambda: point, scrollingDeltaX=lambda: dx, scrollingDeltaY=lambda: dy,
+            hasPreciseScrollingDeltas=lambda: precise, phase=lambda: 0, momentumPhase=lambda: momentum,
+            timestamp=lambda: 1.0)
+        return monitor(event) is None
+
+    before = workbench.snapshot
+    assert not scroll(visible_buttons(main)["Project 11 0"], 0, 1)
+    scroll(strip, -1, 0)
+    drain()
+    assert workbench.snapshot is before
+    assert scroll(strip, 0, 1)
+    drain()
+    assert workbench.presentation.active == ids[10] and strip.selectedSegment() == 10
+    assert scroll(strip, 18, 1, precise=True)
+    drain()
+    assert workbench.presentation.active == ids[10]
+    assert scroll(strip, 18, 1, precise=True)
+    drain()
+    assert workbench.presentation.active == ids[9]
+    scroll(strip, 0, 100, precise=True, momentum=1)
+    drain()
+    assert workbench.presentation.active == ids[9]
+    scroll(strip, 0, -36, precise=True)
+    drain()
+    assert workbench.presentation.active == ids[10]
+    scroll(strip, -1, 0)
+    drain()
+    assert workbench.presentation.active == ids[11] and strip.selectedSegment() == 11
+finally:
+    root.close()
+''',
     "crowded": '''
 events = []
 workbench = Workbench(("left",), bind)

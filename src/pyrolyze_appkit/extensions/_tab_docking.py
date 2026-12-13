@@ -9,6 +9,7 @@ from AppKit import (
     NSApplication, NSColor, NSCursor, NSContainsRect, NSIntersectionRect, NSIntersectsRect, NSIsEmptyRect, NSPointInRect,
     NSEvent, NSEventMaskKeyDown, NSEventMaskLeftMouseDown, NSEventMaskLeftMouseDragged,
     NSEventMaskLeftMouseUp, NSEventTypeKeyDown, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseDragged,
+    NSEventMaskScrollWheel, NSEventPhaseBegan, NSEventTypeScrollWheel,
     NSEventTypeLeftMouseUp, NSPopUpButton, NSRectFill, NSSegmentedControl, NSStackView,
     NSView, NSViewFrameDidChangeNotification, NSViewHeightSizable, NSViewWidthSizable,
     NSSegmentDistributionFillEqually, NSSegmentDistributionFillProportionally, NSWindowBelow, NSWindowDidResignKeyNotification,
@@ -200,6 +201,9 @@ class AppKitDocking:
         self._marker: _DropMarker | None = None
         self._hovered: PaneHit | None = None
         self._monitor = None
+        self._scroll_region: str | None = None
+        self._scroll_total = 0.0
+        self._scroll_time = 0.0
         self._observers: list[object] = []
         self._panes: dict[str, NSView] = {}
         self._faces: dict[str, NSView] = {}
@@ -233,7 +237,8 @@ class AppKitDocking:
             return event
 
         self._monitor = NSEvent.addLocalMonitorForEventsMatchingMask_handler_(
-            NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp | NSEventMaskKeyDown,
+            NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp
+            | NSEventMaskKeyDown | NSEventMaskScrollWheel,
             monitor,
         )
         center = NSNotificationCenter.defaultCenter()
@@ -516,6 +521,45 @@ class AppKitDocking:
                 return drag.resolve(measured, point, strip_hit=strip_hit)
         return None
 
+    def _scroll(self, event: NSEvent) -> bool:
+        hit = self._hit(self._point(event))
+        if hit is None or self._press is not None or self._splitters.active:
+            return False
+        for region, (strip, ids, activate) in self._strips.items():
+            if hit is not strip and not hit.isDescendantOf_(strip):
+                continue
+            if len(ids) < 2 or not strip.isEnabled():
+                return False
+            # Avoid coasting past the selected tab after the fingers lift.
+            if event.momentumPhase():
+                return True
+            dx, dy = event.scrollingDeltaX(), event.scrollingDeltaY()
+            delta = dx if abs(dx) > abs(dy) else dy
+            if not delta:
+                return True
+            if event.hasPreciseScrollingDeltas():
+                now = event.timestamp()
+                if (event.phase() == NSEventPhaseBegan or region != self._scroll_region
+                        or now - self._scroll_time > 0.25 or delta * self._scroll_total < 0):
+                    self._scroll_total = 0.0
+                self._scroll_region, self._scroll_time = region, now
+                self._scroll_total += delta
+                if abs(self._scroll_total) < 32:
+                    return True
+            self._scroll_total = 0.0
+            direction = -1 if delta > 0 else 1
+            index = strip.selectedSegment() + direction
+            while 0 <= index < len(ids):
+                if strip.isEnabledForSegment_(index):
+                    # Mirror a native click before queuing the ID so consecutive
+                    # wheel ticks can advance even within one dispatch cycle.
+                    strip.setSelectedSegment_(index)
+                    activate(ids[index])
+                    break
+                index += direction
+            return True
+        return False
+
     def _handle(self, event: NSEvent) -> bool:
         root = self._root
         if root is None or root.window() is None:
@@ -526,6 +570,8 @@ class AppKitDocking:
             self.cancel()
         if event.window() is not root.window():
             return False
+        if kind == NSEventTypeScrollWheel:
+            return self._scroll(event)
         if kind == NSEventTypeKeyDown:
             if (self._press is not None or self._pending_release is not None or self._splitters.active) and event.charactersIgnoringModifiers() == "\x1b":
                 self.cancel()
