@@ -21,6 +21,8 @@ from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, HitBounds, PaneHit, TabHit, contains, cue_strokes
 from pyrolyze_appkit._contracts import MainThreadBoundary
 
+from ._tab_strip import mount_face, segment_frames
+
 
 def _ns_rect(bounds: HitBounds) -> tuple[tuple[float, float], tuple[float, float]]:
     x, y, width, height = bounds
@@ -200,6 +202,7 @@ class AppKitDocking:
         self._monitor = None
         self._observers: list[object] = []
         self._panes: dict[str, NSView] = {}
+        self._faces: dict[str, NSView] = {}
         self._strip_widths: dict[str, float] = {}
         self._strips: dict[str, tuple[NSSegmentedControl, tuple[TabId, ...], Callable[[TabId], None]]] = {}
         self._pages: dict[str, dict[TabId, NSView]] = {}
@@ -289,6 +292,7 @@ class AppKitDocking:
         strip.setSegmentDistribution_(NSSegmentDistributionFillProportionally)
         self._strip_widths[region] = strip.intrinsicContentSize().width
         self._strips[region] = strip, tabs, activate
+        self._faces[region] = mount_face(strip)
         self._schedule()
         current = self._region(region)
         if current is not None:
@@ -300,6 +304,7 @@ class AppKitDocking:
             self.cancel()
             del self._strips[region]
             del self._strip_widths[region]
+            self._faces.pop(region).removeFromSuperview()
 
     def page_mounted(self, region: str, tab_id: TabId, page: NSView) -> None:
         self._pages.setdefault(region, {})[tab_id] = page
@@ -409,6 +414,7 @@ class AppKitDocking:
                     # Native proportional compression can shrink individual targets
                     # to a single point. Keep every segment hittable when crowded.
                     strip = self._strips[region][0]
+                    self._faces[region].setNeedsDisplay_(True)
                     crowded = self._strip_widths[region] > w
                     distribution = NSSegmentDistributionFillEqually if crowded else NSSegmentDistributionFillProportionally
                     if strip.segmentDistribution() != distribution:
@@ -480,17 +486,14 @@ class AppKitDocking:
         if binding is None:
             return PaneHit(region, bounds, native_bounds=native)
         strip, ids, _ = binding
-        elements = strip.accessibilityChildren() or ()
-        if len(elements) == 1 and elements[0].accessibilityRole() == "AXRadioGroup":
-            elements = elements[0].accessibilityChildren() or ()
-        window = strip.window()
-        if window is None or len(elements) != len(ids):
+        frames = segment_frames(strip)
+        if len(frames) != len(ids):
             return PaneHit(region, bounds, native_bounds=native)
         # The public accessibility frames give the rendered segment bounds in
         # screen coordinates, including AppKit's actual insets and widths.
         slots = tuple(TabHit(tab, self._root_rect(self._root.convertRect_fromView_(
-            window.convertRectFromScreen_(element.accessibilityFrame()), None
-        ))) for tab, element in zip(ids, elements, strict=True))
+            frame, None
+        ))) for tab, frame in zip(ids, frames, strict=True))
         return PaneHit(region, bounds, slots, self._rect(strip, strip.bounds()),
                        len(slots) > 1 and slots[0].bounds[0] > slots[-1].bounds[0], native_bounds=native)
 

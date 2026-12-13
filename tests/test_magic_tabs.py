@@ -146,6 +146,9 @@ try:
     segments = strip.accessibilityChildren()[0].accessibilityChildren()
     widths = [item.accessibilityFrame().size.width for item in segments]
     assert len(widths) == len(ids) and min(widths) >= 16
+    face, = (v for v in strip.subviews() if v.identifier() == "magic-tabs-strip-face")
+    assert face.bounds().size == strip.bounds().size and not face.isAccessibilityElement()
+    assert face.hitTest_((20, 10)) is None
     assert sum(widths) <= strip.bounds().size.width + 2
     assert "Project 13" in strip.toolTipForSegment_(13)
     assert strip.toolTipForSegment_(0) != strip.toolTipForSegment_(1)
