@@ -238,7 +238,7 @@ def test_generated_methods_carry_author_docs_from_spec_doc_fields():
         assert 'see pyrolyze_appkit.layout.VisibilityPriority' in flat
     assert 'mounts.views' not in ' '.join(stub_docs['view'].split())
     containers = {kind for kind, spec in proof_specs().items() if spec.mount_points}
-    assert containers == {'view', 'row', 'column', 'box'}
+    assert containers == {'view', 'row', 'column', 'grid', 'box'}
     assert set(MOUNT_NOTES) == {(kind, name) for kind in containers for name in proof_specs()[kind].mount_points}
     for kind, spec in proof_specs().items():
         flat = ' '.join(stub_docs[kind].split()) if stub_docs[kind] else ''

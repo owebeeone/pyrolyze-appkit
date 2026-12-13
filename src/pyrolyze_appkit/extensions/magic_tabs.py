@@ -9,6 +9,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 from weakref import ref
 
+from pyrolyze.motion import Motion
 from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, slotted, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
 from pyrolyze.runtime import SlotRuntimeContext
@@ -182,7 +183,7 @@ def _Pane(workbench: Workbench, region: Region, boundary: MainThreadBoundary, do
     selection = use_memo(lambda: _PaneSelection(workbench, region.id, boundary, docking),
                          deps=(workbench, region.id, boundary, docking))
     use_effect(lambda: docking.update_chooser(region), deps=(docking, region))
-    with AK.column(spacing=6, on_mount=selection.mount_pane, on_unmount=selection.unmount_pane):
+    with AK.column(spacing=6, motion=Motion.OFF, on_mount=selection.mount_pane, on_unmount=selection.unmount_pane):
         if region.tabs:
             for tabs in keyed((region.tabs,), key=_tab_ids):
                 tab_ids = _tab_ids(tabs)
@@ -222,7 +223,7 @@ def DockedTabs(workbench: Workbench, arrangement: Arrangement) -> None:
     boundary = slotted(_host_boundary)
     docking = use_memo(lambda: _make_docking(workbench, boundary), deps=(workbench, boundary))
     use_effect(lambda: docking.project(arrangement), deps=(docking, arrangement))
-    with AK.row(spacing=8, on_mount=docking.mount, on_unmount=docking.unmount):
+    with AK.row(spacing=8, motion=Motion.OFF, on_mount=docking.mount, on_unmount=docking.unmount):
         for region in keyed(arrangement.regions, key=lambda region: region.id):
             with mount(AK.mounts.views()):
                 with _Pane(workbench, region, boundary, docking):

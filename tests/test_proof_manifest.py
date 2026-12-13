@@ -8,7 +8,7 @@ from pyrolyze.api import MISSING
 from pyrolyze.backends.model import ChildPolicy, EventPayloadPolicy, PropMode
 
 # The A1 role kinds; the demo catalog kinds are pinned in test_catalog_demo_kinds.py.
-_A1_KINDS = {'view', 'row', 'column', 'button', 'toggle', 'label', 'text'}
+_A1_KINDS = {'view', 'row', 'column', 'grid', 'button', 'toggle', 'label', 'text'}
 _DEMO_KINDS = {'box', 'code_view', 'color_well', 'date_picker', 'level', 'paragraph', 'path_control',
                'popup', 'progress', 'segmented', 'slider', 'stepper', 'switch', 'token_field'}
 
@@ -155,7 +155,7 @@ def test_size_props_and_stack_params_carry_author_docs():
         if kind in _A1_KINDS:
             # The A1 role props stay undocumented; button's later 'enabled' carries a note.
             assert all(prop.doc is None for name, prop in spec.props.items()
-                       if 'width' not in name and 'height' not in name and name != 'enabled')
+                       if 'width' not in name and 'height' not in name and name not in ('enabled', 'motion', 'background', 'columns') and not (kind == 'grid' and name == 'spacing'))
         else:
             assert spec.props['frame'].doc is None
             assert all(prop.doc and '\n' not in prop.doc for name, prop in spec.props.items() if name != 'frame')

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from datetime import datetime
+from pyrolyze import motion as _motion
 from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
@@ -26,6 +27,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -62,6 +65,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
 
         Children:
             views: At most one child view; the default mount, so children need no
@@ -82,6 +88,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_click: PyrolyzeHandler[[], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -118,6 +126,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -135,6 +146,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_edit: PyrolyzeHandler[[str], None] | None | MissingType = MISSING,
         on_scroll: PyrolyzeHandler[[int], None] | None | MissingType = MISSING,
         on_select_line: PyrolyzeHandler[[int], None] | None | MissingType = MISSING,
@@ -182,6 +195,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -197,6 +213,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_change: PyrolyzeHandler[[str], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -236,6 +254,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -249,6 +270,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -283,6 +306,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
 
         Children:
             views: Any number of child views, arranged top to bottom in order; the
@@ -331,6 +357,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_change: PyrolyzeHandler[[datetime], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -372,6 +400,67 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
+        """
+        ...
+
+    @classmethod
+    def grid(
+        cls,
+        *,
+        frame: tuple | MissingType = MISSING,
+        columns: int | MissingType = MISSING,
+        spacing: float | MissingType = MISSING,
+        min_width: float | None | MissingType = MISSING,
+        max_width: float | None | MissingType = MISSING,
+        min_height: float | None | MissingType = MISSING,
+        max_height: float | None | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
+        on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+        on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
+    ):
+        """Argument notes for grid.
+
+        Props:
+            columns: Positive column count, initially two.
+            spacing: Nonnegative gap between rows and columns.
+            min_width: Minimum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_width: Maximum width in points. 0 or more; a minimum may not exceed the
+                maximum. Unset by default. Takes effect only while the view is arranged
+                in a row or column; elsewhere it is recorded but has no effect. The
+                constraint is required: in a root stack it can make content larger than
+                the window, which clips it, and conflicting sizes across nested views
+                are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            min_height: Minimum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
+                arranged in a row or column; elsewhere it is recorded but has no effect.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            max_height: Maximum height in points. 0 or more; a minimum may not exceed
+                the maximum. Unset by default. Takes effect only while the view is
+                arranged in a row or column; elsewhere it is recorded but has no effect.
+                The constraint is required: in a root stack it can make content larger
+                than the window, which clips it, and conflicting sizes across nested
+                views are not checked. Leaving the prop out of a later render keeps the
+                current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
+
+        Children:
+            views: Child views in row-major order, filling the configured columns.
         """
         ...
 
@@ -385,6 +474,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -419,6 +510,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -439,6 +533,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_change: PyrolyzeHandler[[float], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -486,6 +582,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -503,6 +602,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -545,6 +646,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -560,6 +664,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_select: PyrolyzeHandler[[str], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -598,6 +704,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -613,6 +722,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_select: PyrolyzeHandler[[str], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -652,6 +763,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -667,6 +781,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -705,6 +821,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -718,6 +837,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -752,6 +873,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
 
         Children:
             views: Any number of child views, arranged leading to trailing in order; the
@@ -799,6 +923,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.LayoutMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_select: PyrolyzeHandler[[int], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -837,6 +963,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -857,6 +986,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_change: PyrolyzeHandler[[float], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -900,6 +1031,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -918,6 +1052,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_change: PyrolyzeHandler[[float], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -959,6 +1095,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -973,6 +1112,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_toggle: PyrolyzeHandler[[bool], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -1010,6 +1151,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -1023,6 +1167,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_edit: PyrolyzeHandler[[str], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -1058,6 +1204,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -1072,6 +1221,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_toggle: PyrolyzeHandler[[bool], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -1107,6 +1258,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -1122,6 +1276,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_change: PyrolyzeHandler[[tuple[str, ...]], None] | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
@@ -1160,6 +1316,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
         """
         ...
 
@@ -1172,6 +1331,8 @@ class AppKitA1UiLibrary:
         max_width: float | None | MissingType = MISSING,
         min_height: float | None | MissingType = MISSING,
         max_height: float | None | MissingType = MISSING,
+        motion: _motion.BackgroundMotion | _motion.Motion | MissingType = MISSING,
+        background: str | None | MissingType = MISSING,
         on_mount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
         on_unmount: PyrolyzeHandler[[Any], None] | None | MissingType = MISSING,
     ):
@@ -1206,6 +1367,9 @@ class AppKitA1UiLibrary:
                 than the window, which clips it, and conflicting sizes across nested
                 views are not checked. Leaving the prop out of a later render keeps the
                 current value; None removes the constraint.
+            motion: Inherit when omitted. Layout on segmented applies to Magic Tabs
+                headers.
+            background: Layer background in #RRGGBB or #RRGGBBAA. None clears.
 
         Children:
             views: At most one child view; the default mount, so children need no

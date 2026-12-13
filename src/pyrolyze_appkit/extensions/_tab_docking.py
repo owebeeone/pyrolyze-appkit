@@ -23,6 +23,7 @@ from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, HitBounds,
 from pyrolyze_appkit._contracts import MainThreadBoundary
 
 from ._tab_strip import mount_face, segment_frames
+from ..motion import Tracks
 
 
 def _ns_rect(bounds: HitBounds) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -206,6 +207,8 @@ class AppKitDocking:
         self._scroll_time = 0.0
         self._observers: list[object] = []
         self._panes: dict[str, NSView] = {}
+        self._tracks = {}
+        self._refocus = None
         self._faces: dict[str, NSView] = {}
         self._strip_widths: dict[str, float] = {}
         self._strips: dict[str, tuple[NSSegmentedControl, tuple[TabId, ...], Callable[[TabId], None]]] = {}
@@ -261,6 +264,8 @@ class AppKitDocking:
     def unmount(self, root: NSStackView) -> None:
         if self._root is root:
             self.cancel()
+            self._tracks.clear()
+            self._refocus = None
             if self._monitor is not None:
                 NSEvent.removeMonitor_(self._monitor)
                 self._monitor = None
@@ -293,20 +298,28 @@ class AppKitDocking:
     def strip_mounted(self, region: str, strip: NSSegmentedControl, tabs: tuple[TabId, ...],
                       activate: Callable[[TabId], None]) -> None:
         if region in self._strips:
+            self._remember_focus(region, self._strips[region][0])
             self.cancel()
         strip.setSegmentDistribution_(NSSegmentDistributionFillProportionally)
         self._strip_widths[region] = strip.intrinsicContentSize().width
         self._strips[region] = strip, tabs, activate
-        self._faces[region] = mount_face(strip)
+        self._faces[region] = mount_face(strip, tabs, self._tracks.setdefault(region, Tracks()))
         self._schedule()
         current = self._region(region)
         if current is not None:
             self.update_chooser(current)
 
+    def _remember_focus(self, region, strip):
+        # The keyed segmented control is replaced when its tab IDs change.
+        window = strip.window()
+        if window and window.firstResponder() == strip:
+            self._refocus = region
+
     def strip_unmounted(self, region: str, strip: NSSegmentedControl) -> None:
         binding = self._strips.get(region)
         if binding is not None and binding[0] is strip:
             self.cancel()
+            self._remember_focus(region, strip)
             del self._strips[region]
             del self._strip_widths[region]
             self._faces.pop(region).removeFromSuperview()
@@ -432,6 +445,14 @@ class AppKitDocking:
                             if strip.widthForSegment_(segment) != share:
                                 strip.setWidth_forSegment_(share, segment)
                 pane.setFrame_(_ns_rect((x, y if root.isFlipped() else native_height - y - h, w, h)))
+        if self._refocus is not None:
+            binding = self._strips.get(self._refocus)
+            self._refocus = None
+            window = root.window()
+            if binding and binding[0].window() == window and window.firstResponder() == window:
+                window.makeFirstResponder_(binding[0])
+        for region in self._tracks.keys() - self._strips.keys():
+            del self._tracks[region]
         dividers = self._splitters.handles
         while len(self._handles) > len(dividers):
             self._handles.pop().removeFromSuperview()
@@ -491,7 +512,9 @@ class AppKitDocking:
         if binding is None:
             return PaneHit(region, bounds, native_bounds=native)
         strip, ids, _ = binding
-        frames = segment_frames(strip)
+        face = self._faces[region]
+        frames = face.frames()
+        native_frames = segment_frames(strip)
         if len(frames) != len(ids):
             return PaneHit(region, bounds, native_bounds=native)
         # The public accessibility frames give the rendered segment bounds in
@@ -500,7 +523,7 @@ class AppKitDocking:
             frame, None
         ))) for tab, frame in zip(ids, frames, strict=True))
         return PaneHit(region, bounds, slots, self._rect(strip, strip.bounds()),
-                       len(slots) > 1 and slots[0].bounds[0] > slots[-1].bounds[0], native_bounds=native)
+                       len(native_frames) > 1 and native_frames[0].origin.x > native_frames[-1].origin.x, native_bounds=native)
 
     def _resolve(self, drag: DockDrag, point: tuple[float, float]) -> DropCue | None:
         self._hovered = None
@@ -518,6 +541,22 @@ class AppKitDocking:
                 strip_hit = hit is strip or hit.isDescendantOf_(strip)
                 if not strip_hit and NSPointInRect(self._to_view(point, strip), strip.bounds()):
                     return None
+                face = self._faces[region]
+                if strip_hit and face.tracks.moves:
+                    for index in reversed(face.order(face.frames())):
+                        if index < len(measured.tabs) and contains(measured.tabs[index].bounds, point):
+                            break
+                    else:
+                        return None
+                    ids = binding[1]
+                    slots = (measured.tabs[index],)
+                    if index + 1 < len(ids):
+                        x, y, width, height = slots[0].bounds
+                        edge = x - width if measured.right_to_left else x + width
+                        slots += (TabHit(ids[index + 1], (edge, y, width, height)),)
+                    measured = PaneHit(region, measured.bounds, slots, measured.strip, measured.right_to_left,
+                                       native_bounds=measured.native_bounds, attached_ids=ids)
+                    self._hovered = measured
                 return drag.resolve(measured, point, strip_hit=strip_hit)
         return None
 
@@ -587,11 +626,20 @@ class AppKitDocking:
                 if front is None or (front is not strip and not front.isDescendantOf_(strip)):
                     continue
                 hit = self._measure(region, self._panes[region])
-                for index, slot in enumerate(hit.tabs):
+                face = self._faces[region]
+                for index in reversed(face.order(face.frames())):
+                    if index >= len(hit.tabs):
+                        continue
+                    slot = hit.tabs[index]
                     if contains(slot.bounds, point) and strip.isEnabledForSegment_(index):
+                        for active in self._faces.values():
+                            active.paused = True
                         self._press = DockDrag(self.workbench, region, slot.tab_id), strip, point, AppKitDocking._latest_press
                         root.window().makeFirstResponder_(strip)
                         return True
+                # A gap between animated slots must not activate the destination underneath.
+                if face.tracks.moves:
+                    return True
             return False
         if self._splitters.active and kind in (NSEventTypeLeftMouseDragged, NSEventTypeLeftMouseUp):
             self._splitters.move(point)
@@ -644,12 +692,17 @@ class AppKitDocking:
         marker = self._marker
         authorization = object()
         self._pending_release = authorization
+        # Keep the painted insertion boundary fixed through deferred validation.
+        for face in self._faces.values():
+            face.paused = True
 
         def commit() -> None:
             docking = owner()
             if docking is None or docking._pending_release is not authorization:
                 return
             docking._pending_release = None
+            for face in docking._faces.values():
+                face.paused = False
             if (press is AppKitDocking._latest_press
                     and docking._root is root and root.window() is window and docking._marker is marker
                     and source[0].window() is window and docking._strips.get(drag.source) is source
@@ -670,6 +723,8 @@ class AppKitDocking:
         self.boundary._post(deliver)
 
     def cancel(self) -> None:
+        for face in self._faces.values():
+            face.paused = False
         if self._splitters.active:
             self._splitters.cancel()
             self._schedule()

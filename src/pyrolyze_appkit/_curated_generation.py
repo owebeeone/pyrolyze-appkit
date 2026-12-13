@@ -15,11 +15,11 @@ from pyrolyze.backends.model import (
     UiLifecycleSpec, UiParamSpec, UiPropSpec, UiWidgetSpec,
 )
 
-from ._proof_manifest import MOUNT_NOTES, proof_signatures, proof_specs
+from ._proof_manifest import MOTION_TYPES, MOUNT_NOTES, proof_signatures, proof_specs
 
 
 _LIBRARY = 'AppKitA1UiLibrary'
-_FAMILIES = {'view': 'layouts', 'row': 'layouts', 'column': 'layouts',
+_FAMILIES = {'view': 'layouts', 'row': 'layouts', 'column': 'layouts', 'grid': 'layouts',
              'button': 'buttons', 'toggle': 'buttons', 'label': 'text', 'text': 'text',
              # Demo catalog kinds, in families of their own so the A1 groups keep their shape.
              'box': 'containers', 'paragraph': 'display', 'progress': 'display', 'code_view': 'editors',
@@ -32,6 +32,7 @@ _DESCRIPTORS = (MountParamSpec, MountPointSpec, TypeRef, UiEventSpec, UiLifecycl
 _ENUMS = (AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountReplayKind, PropMode)
 _HEADER = '''from __future__ import annotations
 from datetime import datetime
+from pyrolyze import motion as _motion
 from typing import Any, ClassVar
 from frozendict import frozendict
 from pyrolyze.api import MISSING, MissingType, MountSelector, PyrolyzeHandler, UIElement, call_native, pyrolyze, ui_interface
@@ -45,6 +46,8 @@ from pyrolyze.backends.model import (
 
 def _literal(value: object) -> str:
     """Only the closed curated descriptor vocabulary can enter emitted source."""
+    if isinstance(value, TypeRef) and value.expr in MOTION_TYPES and value.value == MOTION_TYPES[value.expr]:
+        return f'TypeRef({value.expr!r}, value={value.expr})'
     if type(value) in _ENUMS:
         return f'{type(value).__name__}.{value.name}'
     if type(value) in _DESCRIPTORS:
@@ -107,7 +110,7 @@ def _method(kind: str, signature: Signature, spec: UiWidgetSpec, *, stub: bool =
         lines.append('        ...')
     else:
         props = ', '.join(f'{name!r}: {name}' for name in signature.parameters)
-        lines.append(f'        call_native(UIElement)(kind={kind!r}, props={{{props}}})')
+        lines.append(f'        call_native(cls.__element)(kind={kind!r}, kwds={{{props}}})')
     return '\n'.join(lines) + '\n'
 
 
@@ -163,6 +166,11 @@ def generate_curated_sources(*, maximum_kinds: int = 2) -> dict[str, str]:
         + "    ROOT_MODULE: ClassVar[str] = 'AppKit'\n"
         + '    _lazy_catalog = LazyLibraryCatalog(__package__, GENERATION, ENTRIES)\n'
         + '    WIDGET_SPECS: ClassVar[Mapping[str, UiWidgetSpec]] = _lazy_catalog\n'
+        + """    @classmethod
+    def __element(cls, *, kind: str, kwds: dict[str, Any]) -> UIElement:
+        return UIElement(kind=kind, props=dict(kwds))
+
+"""
         + _interface(kinds) + _mounts(kinds, specs)
         + '    def __getattr__(self, name: str):\n'
         + '        return getattr(type(self), name)\n'

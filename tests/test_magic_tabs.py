@@ -10,7 +10,7 @@ import pytest
 @pytest.mark.parametrize(
     "case",
     [
-        "splitter", "crowded", "scroll",
+        "motion", "splitter", "crowded", "scroll",
         "lifetime", "queued-selection", "rejected-selection", "selection-during-placement",
         "nested-unmount", "host-dispatch", "shutdown-selection", "native-docking", "cross-workbench-release",
     ],
@@ -128,6 +128,47 @@ def strips(window):
 
 
 _CASES = {
+    "motion": '''
+from AppKit import NSApplication, NSEvent, NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp
+from pyrolyze.motion import LayoutMotion, MOTION_POLICY, MotionPolicy
+from pyrolyze_appkit.extensions._tab_strip import segment_frames
+events = []
+workbench = Workbench(("left",), bind)
+policy = MotionPolicy(layout=LayoutMotion(duration_ms=400))
+root = mount_root(namespace["app"], workbench, configure_store=lambda s: s.provide(MOTION_POLICY, policy))
+try:
+    root.show()
+    main, = root.windows
+    ids = [open_tab(label) for label in ("First", "Second", "Third")]
+    for _ in range(20):
+        drain()
+    strip, = strips(main)
+    main.makeFirstResponder_(strip)
+    assert main.firstResponder() == strip
+    start = segment_frames(strip)[2].origin.x
+    assert isinstance(workbench.move(ids[2], region="left", before=ids[0]), Applied)
+    drain()
+    drain()
+    strip, = strips(main)
+    face, = (v for v in strip.subviews() if v.identifier() == "magic-tabs-strip-face")
+    assert main.firstResponder() == strip, main.firstResponder()
+    shown = face.frames()[0]
+    end = segment_frames(strip)[0].origin.x
+    assert end < shown.origin.x < start, (end, shown, start)
+    point = (shown.origin.x + shown.size.width / 2, shown.origin.y + shown.size.height / 2)
+    # The logical destination beneath this point is a different tab.
+    assert point[0] > end + segment_frames(strip)[0].size.width
+    for kind in (NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp):
+        event = NSEvent.mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure_(
+            kind, point, 0, 0., main.windowNumber(), None, 1, 1, 1.)
+        NSApplication.sharedApplication().sendEvent_(event)
+    for _ in range(20):
+        drain()
+    assert workbench.presentation.active == ids[2]
+    assert face.frames() == segment_frames(strip)
+finally:
+    root.close()
+''',
     "scroll": '''
 from types import SimpleNamespace
 from unittest.mock import patch

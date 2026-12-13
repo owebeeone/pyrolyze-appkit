@@ -13,6 +13,7 @@ dev-docs/AppKitDemoCatalogAdditions.md.
 from inspect import Parameter, Signature
 
 from frozendict import frozendict
+from pyrolyze import motion as _motion
 from pyrolyze.api import MISSING
 from pyrolyze.backends.model import (
     AccessorKind, ChildPolicy, EventPayloadPolicy, MountMutationPolicy, MountParamSpec, MountPointSpec,
@@ -162,6 +163,7 @@ DEMO_KIND_NAMES = frozenset(entry[0] for entry in _DEMO_KINDS)
 # docstrings. The generator refuses a mount point that has no entry here.
 _DEFAULT_MOUNT = 'the default mount, so children need no mount() call'
 MOUNT_NOTES = frozendict({
+    ('grid', 'views'): 'Child views in row-major order, filling the configured columns.',
     ('view', 'views'): (f'At most one child view; {_DEFAULT_MOUNT}. The child is placed at its own frame '
                         '(its frame argument); size props have no effect here.'),
     ('row', 'views'): (f'Any number of child views, arranged leading to trailing in order; {_DEFAULT_MOUNT} '
@@ -187,6 +189,15 @@ _SIZE_PROPS = (
 )
 
 
+MOTION_TYPES = {
+    '_motion.BackgroundMotion | _motion.Motion': _motion.BackgroundMotion | _motion.Motion,
+    '_motion.LayoutMotion | _motion.BackgroundMotion | _motion.Motion':
+        _motion.LayoutMotion | _motion.BackgroundMotion | _motion.Motion,
+    '_motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion':
+        _motion.ButtonMotion | _motion.BackgroundMotion | _motion.Motion,
+}
+
+
 def proof_specs():
     frame = UiParamSpec('frame', TypeRef('tuple'), 'MISSING')
     stack_params = tuple(MountParamSpec(name, TypeRef(annotation), keyed=False, default_repr='None', doc=doc)
@@ -197,16 +208,24 @@ def proof_specs():
     def spec(kind, native, props=(), events=(), children=ChildPolicy.NONE, module='AppKit.'):
         views = MountPointSpec(
             'views', TypeRef('AppKit.NSView'),
-            params=stack_params if children is ChildPolicy.ORDERED else (),
+            params=stack_params if kind in ('row', 'column') else (),
             max_children=1 if children is ChildPolicy.SINGLE else None,
             mutation_policy=MountMutationPolicy.SYNC_PREFERRED,
         )
         container = children is not ChildPolicy.NONE
         frame_prop = UiPropSpec('frame', TypeRef('tuple'), PropMode.CREATE_ONLY_REMOUNT,
                                 constructor_name='frame', affects_identity=True)
+        expr = '_motion.BackgroundMotion | _motion.Motion'
+        if kind in ('row', 'column', 'grid', 'segmented'):
+            expr = '_motion.LayoutMotion | ' + expr
+        elif kind in ('button', 'toggle', 'switch'):
+            expr = '_motion.ButtonMotion | ' + expr
+        motion = UiPropSpec('motion', TypeRef(expr, value=MOTION_TYPES[expr]), PropMode.CREATE_UPDATE,
+                            doc='Inherit when omitted. Layout on segmented applies to Magic Tabs headers.')
+        background = role('background', 'str | None', 'Layer background in #RRGGBB or #RRGGBBAA. None clears.')
         return UiWidgetSpec(
             kind, module + native, frozendict(frame=frame),
-            frozendict((p.name, p) for p in (frame_prop, *props, *size_props)), frozendict(), children,
+            frozendict((p.name, p) for p in (frame_prop, *props, *size_props, motion, background)), frozendict(), children,
             frozendict((e.name, e) for e in events),
             frozendict(views=views) if container else frozendict(),
             'views' if container else None,
@@ -230,6 +249,10 @@ def proof_specs():
     }
     return frozendict({
         'view': spec('view', 'NSView', children=ChildPolicy.SINGLE),
+        'grid': spec('grid', 'NSGridView', (
+            role('columns', 'int', 'Positive column count, initially two.'),
+            role('spacing', 'float', 'Nonnegative gap between rows and columns.'),
+        ), children=ChildPolicy.ORDERED),
         'row': spec('row', 'NSStackView', (prop('spacing', 'setSpacing_', 'spacing', 'float'),),
                     children=ChildPolicy.ORDERED),
         'column': spec('column', 'NSStackView', (prop('spacing', 'setSpacing_', 'spacing', 'float'),),

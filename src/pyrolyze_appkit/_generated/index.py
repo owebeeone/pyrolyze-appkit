@@ -9,7 +9,7 @@ class DefinitionEntry:
     public_name: str
     family: str
 
-GENERATION = '3e92f768c02e2461956a6fd2e92efb78a55581edd086bf31689b2f633679bf1c'
+GENERATION = 'fa5f6908bcc143850e12647b80b8b945ff26e4735abe178052f2d2b8259544ca'
 MAXIMUM_KINDS = 2
 ROOT_MODULE = 'AppKit'
 ENTRIES = MappingProxyType({
@@ -23,7 +23,8 @@ ENTRIES = MappingProxyType({
     'progress': DefinitionEntry('family_646973706c6179_0000', 'AppKitA1UiLibrary', 'progress', 'display'),
     'code_view': DefinitionEntry('family_656469746f7273_0000', 'AppKitA1UiLibrary', 'code_view', 'editors'),
     'column': DefinitionEntry('family_6c61796f757473_0000', 'AppKitA1UiLibrary', 'column', 'layouts'),
-    'row': DefinitionEntry('family_6c61796f757473_0000', 'AppKitA1UiLibrary', 'row', 'layouts'),
+    'grid': DefinitionEntry('family_6c61796f757473_0000', 'AppKitA1UiLibrary', 'grid', 'layouts'),
+    'row': DefinitionEntry('family_6c61796f757473_0001', 'AppKitA1UiLibrary', 'row', 'layouts'),
     'view': DefinitionEntry('family_6c61796f757473_0001', 'AppKitA1UiLibrary', 'view', 'layouts'),
     'color_well': DefinitionEntry('family_7069636b657273_0000', 'AppKitA1UiLibrary', 'color_well', 'pickers'),
     'date_picker': DefinitionEntry('family_7069636b657273_0000', 'AppKitA1UiLibrary', 'date_picker', 'pickers'),

@@ -74,7 +74,7 @@ def test_demo_kinds_are_cataloged_with_documented_setterless_props():
     for kind in DEMO_KINDS:
         spec = specs[kind]
         controller = KIND_CONTROLLERS[kind]
-        role_props = set(spec.props) - {'frame', 'min_width', 'max_width', 'min_height', 'max_height'}
+        role_props = set(spec.props) - {'motion', 'background', 'frame', 'min_width', 'max_width', 'min_height', 'max_height'}
         assert role_props == set(controller.defaults), kind
         assert all(spec.props[name].setter_kind is None and spec.props[name].doc for name in role_props)
         assert _VALUE_PROPS.get(kind) == controller.value_prop, kind

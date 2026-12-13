@@ -8,6 +8,8 @@ from AppKit import (
     NSView, NSViewHeightSizable, NSViewWidthSizable,
 )
 from Foundation import NSString
+from objc import python_method
+from ..motion import presentations, rect
 
 
 def segment_frames(strip: NSSegmentedControl) -> tuple:
@@ -30,6 +32,47 @@ def _color(rgb: int) -> NSColor:
 
 
 class _MagicTabsStripFace(NSView):
+    paused = False
+
+    @python_method
+    def frames(self):
+        strip = self.superview()
+        if not strip:
+            return ()
+        native = segment_frames(strip)
+        owner = presentations.get(id(strip))
+        if owner is None or len(native) != len(self.ids) or not native:
+            return native
+        # Relative coordinates keep window and pane translations instantaneous.
+        origin = strip.convertPoint_toView_((0, 0), None).x
+        targets = {key: (r.origin.x - origin, 0., r.size.width, 0.)
+                   for key, r in zip(self.ids, native)}
+        self.tracks.retarget(targets, owner.layout)
+        if not self.tracks.moves:
+            return native
+        owner.start()
+        result = []
+        for key, r in zip(self.ids, native):
+            x, _, width, _ = self.tracks.values[key]
+            result.append(rect((x + origin, r.origin.y, width, r.size.height)))
+        return tuple(result)
+
+    @python_method
+    def refresh(self):
+        self.frames()
+        self.setNeedsDisplay_(True)
+
+    @python_method
+    def tick(self, now):
+        if self.tracks.moves and not self.paused:
+            self.tracks.tick(now)
+            self.setNeedsDisplay_(True)
+
+    @python_method
+    def order(self, frames):
+        active = self.superview().selectedSegment()
+        return sorted(range(len(frames)), key=lambda i: (i == active, frames[i].origin.x))
+
     def isFlipped(self):
         return True
 
@@ -50,7 +93,7 @@ class _MagicTabsStripFace(NSView):
 
     def drawRect_(self, dirty):
         strip = self.superview()
-        frames = segment_frames(strip)
+        frames = self.frames()
         if not frames:
             return
         NSColor.windowBackgroundColor().setFill()
@@ -61,7 +104,8 @@ class _MagicTabsStripFace(NSView):
         paragraph.setLineBreakMode_(NSLineBreakByTruncatingTail)
         paragraph.setAlignment_(NSTextAlignmentCenter)
         order = sorted(range(len(frames)), key=lambda i: frames[i].origin.x)
-        for position, index in enumerate(order):
+        for index in self.order(frames):
+            position = order.index(index)
             frame = frames[index]
             rect = self.convertRect_fromView_(frame, None)
             x, w = rect.origin.x, rect.size.width
@@ -107,8 +151,13 @@ class _MagicTabsStripFace(NSView):
             )
 
 
-def mount_face(strip: NSSegmentedControl) -> NSView:
+def mount_face(strip: NSSegmentedControl, ids, tracks) -> NSView:
     face = _MagicTabsStripFace.alloc().initWithFrame_(strip.bounds())
+    face.ids = ids
+    face.tracks = tracks
+    owner = presentations.get(id(strip))
+    if owner:
+        owner.strip = face
     face.setIdentifier_("magic-tabs-strip-face")
     face.setAccessibilityElement_(False)
     face.setAutoresizingMask_(NSViewWidthSizable | NSViewHeightSizable)

@@ -3,7 +3,8 @@
 from collections import ChainMap
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from math import isfinite
 import sys
 import weakref
 
@@ -17,6 +18,7 @@ except ImportError as error:
     raise RuntimeError('Install pyobjc-framework-Cocoa to run the Pyrolyze AppKit backend') from error
 
 from pyrolyze.api import MISSING, ComponentMetadata, UIElement
+from pyrolyze.motion import MOTION_POLICY, MotionPolicy, _Binding, _validate_policy
 from pyrolyze.backends.model import TypeRef
 from pyrolyze.backends.mountable_engine import MountableEngine, MountedMountableNode
 from pyrolyze.backends.mounts import mount_values_for
@@ -94,6 +96,8 @@ class _AppKitEngine(MountableEngine):
         self.connections = {}
         self._retired_connections = {}
         self.objects = {}
+        self.motion_policy = MotionPolicy()
+        self.motions = {}
         self.placement_probe = None
         self._writing = set()
         self._pending_text = {}
@@ -129,6 +133,10 @@ class _AppKitEngine(MountableEngine):
             native = WindowSet()
         elif WindowSet is not None and spec.kind == WINDOW_KIND:
             native = ManagedAppKitWindow(self.boundary, self._close_dispatcher)
+        elif spec.kind == 'grid' or (spec.kind in ('row', 'column') and hasattr(AppKit.NSStackView, 'layout')):
+            from .motion import PyrolyzeGrid, PyrolyzeStack
+            cls = PyrolyzeGrid if spec.kind == 'grid' else PyrolyzeStack
+            native = cls.alloc().initWithFrame_(props.get('frame', ((0, 0), (240, 40))))
         else:
             native = self._mountable_type_for(spec)(frame=props.get('frame', ((0, 0), (240, 40))))
         self.objects[id(native)] = native
@@ -196,10 +204,23 @@ class _AppKitEngine(MountableEngine):
         ):
             self._apply_changed_props(node.mountable, node.spec, {name: node.effective_props[name]})
 
+    @staticmethod
+    def _motion_props(node, props):
+        if 'motion' in node.effective_props and props.get('motion', MISSING) is MISSING:
+            return {**props, 'motion': _Binding(MISSING)}
+        return props
+
+    def _update_node(self, node, element, *, slot_id, call_site_id):
+        if node.spec.kind == element.kind:
+            props = self._motion_props(node, element.props)
+            if props is not element.props:
+                element = replace(element, props=dict(props))
+        return super()._update_node(node, element, slot_id=slot_id, call_site_id=call_site_id)
+
     def direct_patch_props(self, node, kind, next_props):
         self.boundary.assert_main_thread()
         self._validate_role_props(self._spec_for(kind), next_props)
-        remount = super().direct_patch_props(node, kind, next_props)
+        remount = super().direct_patch_props(node, kind, self._motion_props(node, next_props))
         if not remount:
             # Native editing can change controlled values without changing element history.
             name = _VALUE_PROPS.get(node.spec.kind)
@@ -257,6 +278,13 @@ class _AppKitEngine(MountableEngine):
             self._dispose_now(native)
 
     def _validate_role_props(self, spec, props):
+        if spec.kind == 'grid':
+            count = props.get('columns', MISSING)
+            if count is not MISSING and (type(count) is not int or count < 1):
+                raise ValueError('grid columns must be a positive integer')
+            gap = props.get('spacing', MISSING)
+            if gap is not MISSING and (not isfinite(gap) or gap < 0):
+                raise ValueError('grid spacing must be finite and nonnegative')
         checked = props.get('checked', MISSING)
         if spec.kind == 'toggle' and checked is not MISSING and type(checked) is not bool:
             raise TypeError('A1 toggle checked requires bool; mixed/integer states are unsupported')
@@ -356,12 +384,30 @@ class _AppKitEngine(MountableEngine):
         dispatch.token = token
         return dispatch
 
+    def _participates(self, props):
+        return (self.motion_policy != MotionPolicy() or props.get('motion', MISSING) is not MISSING
+                or props.get('background', MISSING) is not MISSING)
+
+    def _presentation(self, native, spec, props):
+        if spec.kind == 'grid':
+            native.configure(props)
+        if 'motion' not in spec.props:
+            return
+        state = self.motions.get(id(native))
+        if state is None:
+            if not self._participates(props):
+                return
+            from .motion import Presentation
+            state = self.motions[id(native)] = Presentation(native, spec.kind, self.motion_policy)
+        state.apply(props)
+
     def _apply_mount_props(self, native, spec, props):
         sizes = self._merge_size_props(native, props)
         self._writing.add(id(native))
         try:
             super()._apply_mount_props(native, spec, props)
             self._apply_controller_props(native, props)
+            self._presentation(native, spec, props)
         finally:
             self._writing.remove(id(native))
         self._set_size_props(native, sizes)
@@ -372,6 +418,7 @@ class _AppKitEngine(MountableEngine):
         try:
             super()._apply_changed_props(native, spec, props)
             self._apply_controller_props(native, props)
+            self._presentation(native, spec, props)
         finally:
             self._writing.remove(id(native))
         self._set_size_props(native, sizes)
@@ -477,6 +524,9 @@ class _AppKitEngine(MountableEngine):
     def dispose(self, native):
         self.boundary.assert_main_thread()
         self._fence_connections(native)
+        state = self.motions.pop(id(native), None)
+        if state is not None:
+            state.close()
         if isinstance(native, ManagedAppKitWindow):
             native.dispose()
             self.objects.pop(id(native), None)
@@ -634,6 +684,8 @@ class _AppKitEngine(MountableEngine):
         if isinstance(parent, AppKit.NSStackView):
             removed = self._place_stack_children(parent, desired)
             self._apply_stack_values(parent, children, states, removed)
+        elif isinstance(parent, getattr(AppKit, 'NSGridView', ())):
+            parent.arrange(desired)
         elif isinstance(parent, AppKit.NSView):
             if len(desired) > 1:
                 raise ValueError('A1 plain view accepts one root only')
@@ -991,6 +1043,7 @@ def mount_root(
         _configure_authored_mounts(store, host.engine)
     if configure_store is not None:
         configure_store(store)
+    host.engine.motion_policy = _validate_policy(store.get(MOTION_POLICY))
     if direct:
         context = DirectRenderContext(
             engine=host.engine,
