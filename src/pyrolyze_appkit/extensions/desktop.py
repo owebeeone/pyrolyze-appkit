@@ -230,7 +230,7 @@ class Surface(PanelSurface):
         window.setStyleMask_(
             window.styleMask() | A.NSWindowStyleMaskFullSizeContentView
         )
-        window.setTitlebarAppearsTransparent_(True)
+
         window.setMinSize_((max(390, window.minSize().width), window.minSize().height))
         header = A.NSTextField.labelWithString_("")
         header.setDrawsBackground_(True)
@@ -279,7 +279,10 @@ class Surface(PanelSurface):
                 header.setStringValue_("⠿  Drag to dock")
         self.scroll.setBackgroundColor_(color(self.bg))
         win = w.window()
-        if win:
+        if win and (self.kind == "bar" or self.floating is not None):
+            # Let the window canvas show through the native title bar while
+            # AppKit supplies the matching title text and traffic lights.
+            win.setTitlebarAppearsTransparent_(True)
             win.setAppearance_(
                 A.NSAppearance.appearanceNamed_(
                     A.NSAppearanceNameDarkAqua
