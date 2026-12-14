@@ -1,0 +1,18 @@
+[project]
+name = "pyrolyze-appkit"
+branch = "main"
+remote = "origin"
+tag_prefix = "v"
+github_repo = "owebeeone/pyrolyze-appkit"
+
+[python]
+version = "static"
+manifest = "pyproject.toml"
+
+[release]
+# The publication workflow runs the native suite on macOS.
+checks = [
+    ["uv", "build", "--out-dir", "dist"],
+    ["uv", "run", "--no-project", "--python", "3.12", "--with", ".", "python", "-I", "-c", "import pyrolyze_appkit"],
+]
+github_notes = "pyrolyze-appkit {tag} adds the Gryth desktop provider, interactive motion and reactive Magic Tabs titles with PyRolyze 0.1.5."
