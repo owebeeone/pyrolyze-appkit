@@ -1,6 +1,8 @@
 # fmt: off
 #@pyrolyze
 # fmt: on
+from dataclasses import dataclass
+from functools import partial
 from io import BytesIO
 from time import monotonic
 
@@ -20,7 +22,7 @@ from pyrolyze.magic_tabs import FloatingOutlet
 from pyrolyze.motion import Motion
 from pyrolyze.windows import Window, child_windows
 from pyrolyze_appkit.extensions._tab_docking import AppKitDocking
-from pyrolyze_appkit.extensions.magic_tabs import FloatingTab, _host_boundary, _Pane
+from pyrolyze_appkit.extensions.magic_tabs import _TabContents, _host_boundary, _Pane
 from pyrolyze_appkit.generated_library import AppKitUiLibrary as AK
 from pyrolyze_appkit.native_host import mount_root as mount_root
 
@@ -147,6 +149,16 @@ def DockedTabs(board, state):
 
 
 @pyrolyze
+def _FloatingPage(board, child):
+    with Window(child.tab.title, on_close_requested=partial(board.request_window_close, child)):
+        with AK.column(spacing=0, motion=Motion.OFF):
+            AK.view(on_mount=partial(board.host.attach_caption, child), on_unmount=board.host.detach_caption)
+            with mount(AK.mounts.views(stretch=1)):
+                with _TabContents(board, child.tab, True):
+                    advertise_mount(child.tab.mount_name, target=mount_key(child.tab.mount_name), expose=True)
+
+
+@pyrolyze
 def surface(board, state):
     host = board.host
     with Window(
@@ -175,7 +187,7 @@ def surface(board, state):
         with mount(child_windows):
             FloatingOutlet(board)
             for child in keyed(state.floating, key=lambda f: f):
-                with FloatingTab(board, child):
+                with _FloatingPage(board, child):
                     advertise_mount(
                         child.tab.mount_name,
                         target=mount_key(child.tab.mount_name),
@@ -197,31 +209,7 @@ def image(im):
     )
 
 
-class Surface(PanelSurface):
-    def __init__(self, w, m):
-        super().__init__(w, m)
-        self.targets = {}
-        self.scroll = s = A.NSScrollView.alloc().initWithFrame_(w.bounds())
-        s.setAutoresizingMask_(A.NSViewWidthSizable | A.NSViewHeightSizable)
-        s.setHasVerticalScroller_(self.kind != "bar")
-        s.setAutohidesScrollers_(True)
-        self.body = PyrolyzeDesktopBody.alloc().initWithFrame_(w.bounds())
-        s.setDocumentView_(self.body)
-        w.addSubview_(s)
-        if self.kind == "bar":
-            self.fixed = w.heightAnchor().constraintEqualToConstant_(78)
-            self.shell.backdrop.attach(w, WallpaperLayer(self.body))
-        elif self.kind == "rail":
-            self.fixed = w.widthAnchor().constraintEqualToConstant_(
-                self.shell.menu_width()
-            )
-            self.handle = PyrolyzeDesktopGrip.alloc().init()
-            self.handle.shell = self.shell
-            self.handle.setWantsLayer_(True)
-            w.addSubview_(self.handle)
-        if self.kind != "page":
-            self.fixed.setActive_(True)
-
+class _Header:
     def window(self):
         return self.widget.window()
 
@@ -254,6 +242,80 @@ class Surface(PanelSurface):
         w.setFrameTopLeftPoint_((point.x - 320, point.y + 12))
         w.makeKeyAndOrderFront_(None)
 
+    def apply_scheme(self, win):
+        # Let the window canvas show through the native title bar while
+        # AppKit supplies the matching title text and traffic lights.
+        win.setTitlebarAppearsTransparent_(True)
+        win.setAppearance_(
+            A.NSAppearance.appearanceNamed_(
+                A.NSAppearanceNameDarkAqua
+                if self.t.scheme == "dark"
+                else A.NSAppearanceNameAqua
+            )
+        )
+        win.setBackgroundColor_(color(self.t.canvas))
+
+    def layout_header(self):
+        w = self.widget
+        width, height = w.bounds().size
+        if self.float_header is not None:
+            header = self.float_header
+            # Keep the traffic lights and the title available for window movement.
+            header.setFrame_(
+                ((width - 126, 5 if w.isFlipped() else height - 25), (116, 20))
+            )
+            header.setBackgroundColor_(color(self.t.accent))
+            header.setTextColor_(color(self.t.on_accent))
+            header.setStringValue_("⠿  Drag to dock")
+
+
+@dataclass
+class Caption(_Header):
+    widget: object
+    shell: object
+    floating: object
+    float_header: object = None
+    last: object = None
+    fixed: object = None
+
+    def width(self):
+        return self.widget.bounds().size.width
+
+    def arrange(self):
+        self.apply_scheme(self.window())
+        if self.fixed is None:
+            self.fixed = self.widget.heightAnchor().constraintEqualToConstant_(32)
+            self.fixed.setActive_(True)
+        self.fixed.setConstant_(max(32, self.header_height))
+        self.widget.superview().layoutSubtreeIfNeeded()
+        self.layout_header()
+
+
+class Surface(_Header, PanelSurface):
+    def __init__(self, w, m):
+        super().__init__(w, m)
+        self.targets = {}
+        self.scroll = s = A.NSScrollView.alloc().initWithFrame_(w.bounds())
+        s.setAutoresizingMask_(A.NSViewWidthSizable | A.NSViewHeightSizable)
+        s.setHasVerticalScroller_(self.kind != "bar")
+        s.setAutohidesScrollers_(True)
+        self.body = PyrolyzeDesktopBody.alloc().initWithFrame_(w.bounds())
+        s.setDocumentView_(self.body)
+        w.addSubview_(s)
+        if self.kind == "bar":
+            self.fixed = w.heightAnchor().constraintEqualToConstant_(78)
+            self.shell.backdrop.attach(w, WallpaperLayer(self.body))
+        elif self.kind == "rail":
+            self.fixed = w.widthAnchor().constraintEqualToConstant_(
+                self.shell.menu_width()
+            )
+            self.handle = PyrolyzeDesktopGrip.alloc().init()
+            self.handle.shell = self.shell
+            self.handle.setWantsLayer_(True)
+            w.addSubview_(self.handle)
+        if self.kind != "page":
+            self.fixed.setActive_(True)
+
     def viewport_height(self):
         return self.widget.bounds().size.height
 
@@ -268,29 +330,11 @@ class Surface(PanelSurface):
             self.scroll.setFrame_(
                 ((0, top if w.isFlipped() else 0), (width, max(0, height - top)))
             )
-            if self.float_header is not None:
-                header = self.float_header
-                # Keep the traffic lights and the title available for window movement.
-                header.setFrame_(
-                    ((width - 126, 5 if w.isFlipped() else height - 25), (116, 20))
-                )
-                header.setBackgroundColor_(color(self.t.accent))
-                header.setTextColor_(color(self.t.on_accent))
-                header.setStringValue_("⠿  Drag to dock")
+            self.layout_header()
         self.scroll.setBackgroundColor_(color(self.bg))
         win = w.window()
         if win and (self.kind == "bar" or self.floating is not None):
-            # Let the window canvas show through the native title bar while
-            # AppKit supplies the matching title text and traffic lights.
-            win.setTitlebarAppearsTransparent_(True)
-            win.setAppearance_(
-                A.NSAppearance.appearanceNamed_(
-                    A.NSAppearanceNameDarkAqua
-                    if self.t.scheme == "dark"
-                    else A.NSAppearanceNameAqua
-                )
-            )
-            win.setBackgroundColor_(color(self.t.canvas))
+            self.apply_scheme(win)
         if self.kind == "bar":
             h = round(64 * self.a.zoom)
             self.fixed.setConstant_(h)
@@ -460,6 +504,21 @@ def run(root, host, seconds):
     finally:
         timer.invalidate()
         A.NSEvent.removeMonitor_(monitor)
+
+
+def window_size(window):
+    if window.isVisible() and not (window.isMiniaturized() or window.isZoomed()
+                                   or window.styleMask() & A.NSWindowStyleMaskFullScreen):
+        size = window.frame().size
+        return round(size.width), round(size.height)
+
+
+def resize_window(window, width, height):
+    area = (window.screen() or A.NSScreen.mainScreen()).visibleFrame()
+    width = min(max(600, width), area.size.width)
+    height = min(max(400, height), area.size.height)
+    window.setFrame_display_(((A.NSMidX(area) - width / 2, A.NSMidY(area) - height / 2),
+                              (width, height)), True)
 
 
 def placement(window):
