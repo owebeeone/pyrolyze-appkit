@@ -31,7 +31,19 @@ def _color(rgb: int) -> NSColor:
     )
 
 
+def set_strip_colors(face: NSView, colors: dict[str, str]) -> None:
+    """Update only this face. The native segmented control still owns events."""
+    face._magic_tabs_colors = dict(colors)
+    face.setNeedsDisplay_(True)
+
+
+def on_close(bounds, point) -> bool:
+    x, y, width, height = bounds
+    return width >= 46 and abs(point[0] - x - width + 16) <= 8 and abs(point[1] - y - height / 2) <= 8
+
+
 class _MagicTabsStripFace(NSView):
+    closable = False
     paused = False
 
     @python_method
@@ -96,7 +108,14 @@ class _MagicTabsStripFace(NSView):
         frames = self.frames()
         if not frames:
             return
-        NSColor.windowBackgroundColor().setFill()
+        colors = getattr(self, "_magic_tabs_colors", {})
+
+        def ink(name, fallback):
+            value = colors.get(name)
+            return _color(int(value.removeprefix("#"), 16) if value else fallback)
+
+        background = ink("canvas", 0) if "canvas" in colors else NSColor.windowBackgroundColor()
+        background.setFill()
         NSRectFill(self.bounds())
         height = self.bounds().size.height
         mouse = self.window().mouseLocationOutsideOfEventStream()
@@ -119,20 +138,33 @@ class _MagicTabsStripFace(NSView):
             path.lineToPoint_((x + w + right - 7, height))
             path.lineToPoint_((x - left, height))
             path.closePath()
-            _color(0x193B60 if selected else 0xBEDBFA if hover else 0xDCE5EF).setFill()
+            fill = ink("selected", 0x193B60) if selected else (
+                ink("hover", 0xBEDBFA) if hover else ink("idle", 0xDCE5EF)
+            )
+            fill.setFill()
             path.fill()
             if selected:
                 NSGraphicsContext.saveGraphicsState()
                 path.addClip()
-                _color(0x2688F2).setFill()
+                ink("underline", 0x2688F2).setFill()
                 NSRectFill(((x - left, height - 3), (w + left, 3)))
                 NSGraphicsContext.restoreGraphicsState()
                 if self.window().firstResponder() == strip and w > 16:
-                    NSColor.whiteColor().setStroke()
+                    ink("selected_text", 0xFFFFFF).setStroke()
                     NSBezierPath.strokeRect_(((x + 7, 2), (w - 14, height - 7)))
-            grip = 13 if w >= 68 else 0
+            close = self.closable and w >= 46 and (selected or hover)
+            if close:
+                (ink("selected_text", 0xFFFFFF) if selected else ink("text", 0x1F3853)).setStroke()
+                cx, cy = x + w - 16, height / 2 - 1
+                cross = NSBezierPath.bezierPath()
+                cross.setLineWidth_(1.4)
+                for dy in (-4, 4):
+                    cross.moveToPoint_((cx - 4, cy - dy))
+                    cross.lineToPoint_((cx + 4, cy + dy))
+                cross.stroke()
+            grip = 13 if w >= (78 if close else 68) else 0
             if grip:
-                _color(0xADCDF0 if selected else 0x607995).setFill()
+                (ink("selected_grip", 0xADCDF0) if selected else ink("grip", 0x607995)).setFill()
                 for dx in (10, 14):
                     for dy in (-4, 0, 4):
                         NSBezierPath.bezierPathWithOvalInRect_(((x + dx, height / 2 + dy - 2), (2, 2))).fill()
@@ -142,12 +174,12 @@ class _MagicTabsStripFace(NSView):
             inset = 7 if w >= 32 else 3
             attributes = {
                 NSFontAttributeName: NSFont.systemFontOfSize_(13),
-                NSForegroundColorAttributeName: _color(0xFFFFFF if selected else 0x1F3853),
+                NSForegroundColorAttributeName: ink("selected_text", 0xFFFFFF) if selected else ink("text", 0x1F3853),
                 NSParagraphStyleAttributeName: paragraph,
             }
             line = title.sizeWithAttributes_(attributes).height
             title.drawInRect_withAttributes_(
-                ((x + grip + inset, (height - line) / 2 - 1), (max(0, w - grip - 2 * inset), line)), attributes,
+                ((x + grip + inset, (height - line) / 2 - 1), (max(0, w - grip - 2 * inset - (17 if close else 0)), line)), attributes,
             )
 
 

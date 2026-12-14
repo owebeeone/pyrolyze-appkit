@@ -605,6 +605,10 @@ class _AppKitEngine(MountableEngine):
         left the stack (possibly empty), so the caller knows placement changed.
         """
         current = list(parent.arrangedSubviews())
+        if getattr(parent, '_pyrolyze_manual_layout', False):
+            # The owner took existing views out of stack arrangement to place
+            # them by frame. A property refresh must not put them back in a row.
+            desired = [view for view in desired if view.superview() is not parent or view in current]
         if current == desired:
             return None
         if self.placement_probe is not None:

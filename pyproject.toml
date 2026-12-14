@@ -16,7 +16,11 @@ dependencies = [
   "pyobjc-framework-Cocoa; sys_platform == 'darwin'",
 ]
 
+[project.entry-points."pyrolyze.desktop"]
+appkit = "pyrolyze_appkit.extensions.desktop"
+
 [project.optional-dependencies]
+desktop = ["pyobjc-framework-Quartz; sys_platform == 'darwin'"]
 dev = ["pytest>=7.0"]
 test = ["pytest>=7.0"]
 

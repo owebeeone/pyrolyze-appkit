@@ -5,6 +5,10 @@ from functools import partial
 from weakref import ref
 
 from AppKit import (
+    NSBackingStoreBuffered, NSFloatingWindowLevel, NSPanel, NSScreen,
+    NSWindowStyleMaskNonactivatingPanel, NSWindowCollectionBehaviorFullScreenAuxiliary,
+    NSEventModifierFlagCommand, NSEventModifierFlagControl, NSEventModifierFlagOption,
+    NSEventModifierFlagShift, NSUserInterfaceLayoutDirectionRightToLeft,
     NSBezierPath, NSFont, NSFontAttributeName, NSForegroundColorAttributeName,
     NSApplication, NSColor, NSCursor, NSContainsRect, NSIntersectionRect, NSIntersectsRect, NSIsEmptyRect, NSPointInRect,
     NSEvent, NSEventMaskKeyDown, NSEventMaskLeftMouseDown, NSEventMaskLeftMouseDragged,
@@ -17,12 +21,12 @@ from AppKit import (
 from Foundation import NSNotificationCenter, NSObject, NSRect, NSString
 from objc import python_method
 
-from pyrolyze.magic_tabs import Arrangement, PaneBounds, Region, TabId, Workbench, tab_choice_labels
+from pyrolyze.magic_tabs import Arrangement, Floating, Region, TabId, Workbench, tab_choice_labels
 from pyrolyze.magic_tabs.splitters import Splitters
 from pyrolyze.magic_tabs.drag import DockDrag, DragFeedback, DropCue, HitBounds, PaneHit, TabHit, contains, cue_strokes
 from pyrolyze_appkit._contracts import MainThreadBoundary
 
-from ._tab_strip import mount_face, segment_frames
+from ._tab_strip import mount_face, on_close, segment_frames, set_strip_colors
 from ..motion import Tracks
 
 
@@ -65,16 +69,17 @@ class _MagicTabsSplitter(NSView):
             NSRectFill(((0, height / 2 - 16), (width, 32)))
 
 
-def _draw_guides(feedback: DragFeedback) -> None:
+def _draw_guides(feedback: DragFeedback, *, badge: bool = False) -> None:
     def color(rgb: int):
         return NSColor.colorWithSRGBRed_green_blue_alpha_(
             (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, 1.0,
         )
 
-    for label in (*feedback.zones, feedback.badge):
-        badge = label is feedback.badge
+    for label in ((feedback.badge,) if badge else feedback.zones):
         active = label is feedback.active
         x, y, w, h = label.bounds
+        if badge:
+            x = y = 0
         path = NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
             _ns_rect((x + 1, y + 1, w - 2, h - 2)), 6, 6,
         )
@@ -94,7 +99,46 @@ def _draw_guides(feedback: DragFeedback) -> None:
         )
 
 
+class _MagicTabsDragBadge(NSView):
+    def isFlipped(self):
+        return True
+
+    def drawRect_(self, dirty):
+        _draw_guides(self.feedback, badge=True)
+
+
 class _DropMarker(NSView):
+    badge = None
+
+    @python_method
+    def show_badge(self, feedback: DragFeedback | None) -> None:
+        if feedback is None:
+            if self.badge is not None:
+                self.badge.orderOut_(None)
+                self.badge.close()
+                self.badge = None
+            return
+        local = self.convertRect_toView_(_ns_rect(feedback.badge.bounds), None)
+        frame = self.window().convertRectToScreen_(local)
+        if self.badge is None:
+            panel = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+                frame, NSWindowStyleMaskNonactivatingPanel, NSBackingStoreBuffered, False,
+            )
+            panel.setReleasedWhenClosed_(False)
+            panel.setIgnoresMouseEvents_(True)
+            panel.setLevel_(NSFloatingWindowLevel)
+            panel.setCollectionBehavior_(NSWindowCollectionBehaviorFullScreenAuxiliary)
+            panel.setOpaque_(False)
+            panel.setBackgroundColor_(NSColor.clearColor())
+            panel.setContentView_(_MagicTabsDragBadge.alloc().initWithFrame_(panel.contentView().bounds()))
+            self.badge = panel
+        view = self.badge.contentView()
+        view.feedback = feedback
+        view.setNeedsDisplay_(True)
+        self.badge.setFrame_display_(frame, True)
+        if not self.badge.isVisible():
+            self.badge.orderFront_(None)
+
     def isFlipped(self):
         return True
 
@@ -128,7 +172,7 @@ class _DropMarker(NSView):
         return () if NSIsEmptyRect(line) else (line,)
 
     @python_method
-    def exposed(self, cue: DropCue) -> bool:
+    def exposed(self, cue: DropCue, returning_window=None) -> bool:
         window = self.window()
         if window is None or not window.isVisible() or self.isHiddenOrHasHiddenAncestor():
             return False
@@ -149,6 +193,8 @@ class _DropMarker(NSView):
             view = parent
         screen_strokes = tuple(window.convertRectToScreen_(self.convertRect_toView_(stroke, None)) for stroke in strokes)
         for foreground in NSApplication.sharedApplication().orderedWindows():
+            if foreground is self.badge or foreground is returning_window:
+                continue
             if foreground is window:
                 return True
             if (foreground.isVisible() and foreground.alphaValue()
@@ -195,6 +241,7 @@ class AppKitDocking:
 
     def __init__(self, workbench: Workbench, boundary: MainThreadBoundary) -> None:
         self.workbench = workbench
+        self._tab_colors: dict[str, str] | None = None
         self._splitters = Splitters(workbench)
         self._handles: list[_MagicTabsSplitter] = []
         self.boundary = boundary
@@ -215,12 +262,22 @@ class AppKitDocking:
         self._pages: dict[str, dict[TabId, NSView]] = {}
         self._choosers: dict[str, tuple[NSView, NSPopUpButton, _ChoiceTarget]] = {}
         self._scheduled = False
-        self._press: tuple[DockDrag, NSSegmentedControl, tuple[float, float], object] | None = None
+        self._press: tuple[DockDrag, NSView, tuple[float, float], object] | None = None
+        self._floating_headers: dict[NSView, Floating] = {}
+        self._restore_drag_window: Callable[[], None] | None = None
+        self._closing = False
         self._pending_release: object | None = None
         self._dragging = False
 
+    def set_tab_colors(self, colors: dict[str, str]) -> None:
+        """Apply a palette to current and future tab strips on this workbench."""
+        self._tab_colors = dict(colors)
+        for face in self._faces.values():
+            set_strip_colors(face, self._tab_colors)
+
     def mount(self, root: NSStackView) -> None:
         self._root = root
+        root._pyrolyze_manual_layout = True
         marker = _DropMarker.alloc().initWithFrame_(root.bounds())
         marker.cue = marker.painted = marker.feedback = None
         marker.setIdentifier_("magic-tabs-drop-marker")
@@ -252,7 +309,8 @@ class AppKitDocking:
             self._schedule()
 
         def key_changed(notification) -> None:
-            if self._root is not None and notification.object() is self._root.window():
+            source = self._press[1] if self._press else self._root
+            if source is not None and notification.object() is source.window():
                 self.cancel()
 
         self._observers = [
@@ -263,8 +321,10 @@ class AppKitDocking:
 
     def unmount(self, root: NSStackView) -> None:
         if self._root is root:
+            root._pyrolyze_manual_layout = False
             self.cancel()
             self._tracks.clear()
+            self._floating_headers.clear()
             self._refocus = None
             if self._monitor is not None:
                 NSEvent.removeMonitor_(self._monitor)
@@ -302,8 +362,13 @@ class AppKitDocking:
             self.cancel()
         strip.setSegmentDistribution_(NSSegmentDistributionFillProportionally)
         self._strip_widths[region] = strip.intrinsicContentSize().width
+        if self.workbench.closable_tabs:
+            self._strip_widths[region] += len(tabs) * 28
         self._strips[region] = strip, tabs, activate
         self._faces[region] = mount_face(strip, tabs, self._tracks.setdefault(region, Tracks()))
+        self._faces[region].closable = self.workbench.closable_tabs
+        if self._tab_colors is not None:
+            set_strip_colors(self._faces[region], self._tab_colors)
         self._schedule()
         current = self._region(region)
         if current is not None:
@@ -442,6 +507,9 @@ class AppKitDocking:
                         # Reserve the native bezel and inter-segment separators.
                         share = max(1, (w - 8) // count - 3) if crowded else 0
                         for segment in range(count):
+                            if self.workbench.closable_tabs and not crowded:
+                                label = NSString.stringWithString_(strip.labelForSegment_(segment) or "")
+                                share = round(label.sizeWithAttributes_({NSFontAttributeName: NSFont.systemFontOfSize_(13)}).width) + 48
                             if strip.widthForSegment_(segment) != share:
                                 strip.setWidth_forSegment_(share, segment)
                 pane.setFrame_(_ns_rect((x, y if root.isFlipped() else native_height - y - h, w, h)))
@@ -485,7 +553,11 @@ class AppKitDocking:
         return x, top, width, height
 
     def _point(self, event: NSEvent) -> tuple[float, float]:
-        return self._from_window(event.locationInWindow())
+        location = event.locationInWindow()
+        window = self._root.window()
+        if event.window() is not window:
+            location = window.convertPointFromScreen_(event.window().convertPointToScreen_(location))
+        return self._from_window(location)
 
     def _from_window(self, point) -> tuple[float, float]:
         root = self._root
@@ -599,23 +671,103 @@ class AppKitDocking:
             return True
         return False
 
+    def bind_floating(self, header: NSView, host: Floating) -> None:
+        self._floating_headers[header] = host
+
+    def _focused_region(self, window):
+        focused = window.firstResponder()
+        # AppKit's shared field editor may live outside the edited view.
+        if getattr(focused, "isFieldEditor", lambda: False)():
+            focused = focused.delegate()
+        if isinstance(focused, NSView):
+            return next((key for key, pane in self._panes.items() if focused.isDescendantOf_(pane)), None)
+        return None
+
+    def _navigate(self, event: NSEvent) -> bool:
+        flags = event.modifierFlags() & (
+            NSEventModifierFlagCommand | NSEventModifierFlagControl |
+            NSEventModifierFlagOption | NSEventModifierFlagShift
+        )
+        code = event.keyCode()
+        cycle = code == 48 and flags in (
+            NSEventModifierFlagControl, NSEventModifierFlagControl | NSEventModifierFlagShift
+        )
+        if not cycle and (code not in (123, 124) or flags):
+            return False
+        window = event.window()
+        focused = window.firstResponder()
+        target = (self._focused_region(window) or self.workbench.tab_cycle_region()) if cycle else None
+        for region, (strip, ids, activate) in self._strips.items():
+            if len(ids) < 2:
+                continue
+            if cycle:
+                if region != target:
+                    continue
+                direction = -1 if flags & NSEventModifierFlagShift else 1
+            else:
+                if focused is not strip:
+                    continue
+                direction = 1 if code == 124 else -1
+                if strip.userInterfaceLayoutDirection() == NSUserInterfaceLayoutDirectionRightToLeft:
+                    direction = -direction
+            for offset in range(1, len(ids)):
+                index = (strip.selectedSegment() + offset * direction) % len(ids)
+                if strip.isEnabledForSegment_(index):
+                    if cycle and not window.makeFirstResponder_(strip):
+                        return False
+                    strip.setSelectedSegment_(index)
+                    activate(ids[index])
+                    break
+            return True
+        return False
+
+    def unbind_floating(self, header: NSView) -> None:
+        if self._press is not None and self._press[1] is header:
+            self.cancel()
+        self._floating_headers.pop(header, None)
+
     def _handle(self, event: NSEvent) -> bool:
         root = self._root
         if root is None or root.window() is None:
             return False
         kind = event.type()
+        if (kind == NSEventTypeKeyDown and self.workbench.closable_tabs and event.window() is not None
+                and event.modifierFlags() & (NSEventModifierFlagCommand | NSEventModifierFlagControl |
+                                             NSEventModifierFlagShift | NSEventModifierFlagOption) == NSEventModifierFlagCommand
+                and (event.charactersIgnoringModifiers() or "").lower() == "w"):
+            if event.window() is root.window():
+                self.cancel()
+                self.workbench.close_selected(self._focused_region(root.window()))
+                return True
+            for header, floating in self._floating_headers.items():
+                if event.window() is header.window():
+                    self.cancel()
+                    self.workbench.request_window_close(floating)
+                    return True
         if kind == NSEventTypeLeftMouseDown:
             AppKitDocking._latest_press = object()
             self.cancel()
-        if event.window() is not root.window():
+            if event.window() is not None and event.window() is not root.window():
+                for header, host in self._floating_headers.items():
+                    if header.window() is not event.window() or host not in self.workbench.presentation.floating:
+                        continue
+                    local = header.convertPoint_fromView_(event.locationInWindow(), None)
+                    if NSPointInRect(local, header.bounds()):
+                        for face in self._faces.values():
+                            face.paused = True
+                        drag = DockDrag(self.workbench, host, host.tab.id)
+                        self._press = drag, header, self._point(event), AppKitDocking._latest_press
+                        return True
+        source = self._press[1] if self._press else root
+        if event.window() is None or event.window() is not source.window():
             return False
         if kind == NSEventTypeScrollWheel:
-            return self._scroll(event)
+            return event.window() is root.window() and self._scroll(event)
         if kind == NSEventTypeKeyDown:
             if (self._press is not None or self._pending_release is not None or self._splitters.active) and event.charactersIgnoringModifiers() == "\x1b":
                 self.cancel()
                 return True
-            return False
+            return self._press is None and self._navigate(event)
         point = self._point(event)
         if kind == NSEventTypeLeftMouseDown:
             front = self._hit(point)
@@ -634,6 +786,7 @@ class AppKitDocking:
                     if contains(slot.bounds, point) and strip.isEnabledForSegment_(index):
                         for active in self._faces.values():
                             active.paused = True
+                        self._closing = self.workbench.closable_tabs and on_close(slot.bounds, point)
                         self._press = DockDrag(self.workbench, region, slot.tab_id), strip, point, AppKitDocking._latest_press
                         root.window().makeFirstResponder_(strip)
                         return True
@@ -653,12 +806,38 @@ class AppKitDocking:
         if press is not AppKitDocking._latest_press:
             self.cancel()
             return False
+        if self._closing and isinstance(drag.source, str):
+            if kind == NSEventTypeLeftMouseUp:
+                pane = self._panes.get(drag.source)
+                front = self._hit(point)
+                matched = (pane is not None and front is not None
+                           and (front is strip or front.isDescendantOf_(strip))
+                           and self.workbench.presentation is drag.arrangement
+                           and any(slot.tab_id == drag.tab_id and on_close(slot.bounds, point)
+                                   for slot in self._measure(drag.source, pane).tabs))
+                self.cancel()
+                if matched:
+                    self.workbench.close(drag.tab_id)
+            return True
         if kind == NSEventTypeLeftMouseDragged:
             if self._dragging or abs(start[0] - point[0]) + abs(start[1] - point[1]) >= 6:
+                if not self._dragging and isinstance(drag.source, Floating):
+                    # Expose the whole destination while keeping the original
+                    # window as the owner of the mouse and Escape key events.
+                    floating = strip.window()
+                    self._restore_drag_window = partial(floating.setAlphaValue_, floating.alphaValue())
+                    floating.setAlphaValue_(0.0)
                 self._dragging = True
                 cue = self._resolve(drag, point)
-                width, height = root.bounds().size
-                self._show(cue, drag.feedback(self._hovered, point, (0, 0, int(width), int(height)), cue))
+                window = root.window()
+                pointer = event.window().convertPointToScreen_(event.locationInWindow())
+                screen = next((s for s in NSScreen.screens() if NSPointInRect(pointer, s.frame())), None)
+                if screen is None:
+                    viewport = (round(point[0]) - 512, round(point[1]) - 512, 1024, 1024)
+                else:
+                    rect = root.convertRect_fromView_(window.convertRectFromScreen_(screen.visibleFrame()), None)
+                    viewport = tuple(map(round, self._root_rect(rect)))
+                self._show(cue, drag.feedback(self._hovered, point, viewport, cue))
             return True
         if kind == NSEventTypeLeftMouseUp:
             if self._dragging:
@@ -667,9 +846,11 @@ class AppKitDocking:
                 exposed = painted is not None and self._marker.exposed(painted)
                 self.cancel()
                 if painted is not None and painted == current and exposed:
-                    self._queue_release(drag, painted, point, press)
+                    self._queue_release(drag, painted, point, press, strip)
             else:
                 self.cancel()
+                if isinstance(drag.source, Floating):
+                    return True
                 pane = self._panes.get(drag.source)
                 binding = self._strips.get(drag.source)
                 front = self._hit(point)
@@ -681,13 +862,15 @@ class AppKitDocking:
             return True
         return False
 
-    def _queue_release(self, drag: DockDrag, painted: DropCue, point: tuple[float, float], press: object) -> None:
+    def _queue_release(self, drag: DockDrag, painted: DropCue, point: tuple[float, float], press: object,
+                       header: NSView) -> None:
         owner = ref(self)
         root = self._root
         window = root.window()
         screen = window.convertPointToScreen_(self._to_view(point, None))
         pane = self._panes.get(painted.pane.region)
-        source = self._strips[drag.source]
+        source_window = header.window()
+        source = self._strips.get(drag.source) if isinstance(drag.source, str) else None
         target = self._strips.get(painted.pane.region) if painted.incoming is None else None
         marker = self._marker
         authorization = object()
@@ -705,11 +888,13 @@ class AppKitDocking:
                 face.paused = False
             if (press is AppKitDocking._latest_press
                     and docking._root is root and root.window() is window and docking._marker is marker
-                    and source[0].window() is window and docking._strips.get(drag.source) is source
+                    and source_window is not None and header.window() is source_window
+                    and (docking._floating_headers.get(header) is drag.source if isinstance(drag.source, Floating)
+                         else source is not None and source_window is window and docking._strips.get(drag.source) is source)
                     and docking._panes.get(painted.pane.region) is pane
                     and (target is None or (target[0].window() is window
                                             and docking._strips.get(painted.pane.region) is target))
-                    and marker.exposed(painted)):
+                    and marker.exposed(painted, source_window if isinstance(drag.source, Floating) else None)):
                 local = docking._from_window(window.convertPointFromScreen_(screen))
                 drag.release(painted, docking._resolve(drag, local))
 
@@ -723,12 +908,16 @@ class AppKitDocking:
         self.boundary._post(deliver)
 
     def cancel(self) -> None:
+        if self._restore_drag_window is not None:
+            restore, self._restore_drag_window = self._restore_drag_window, None
+            restore()
         for face in self._faces.values():
             face.paused = False
         if self._splitters.active:
             self._splitters.cancel()
             self._schedule()
         self._press = None
+        self._closing = False
         self._pending_release = None
         self._dragging = False
         self._hovered = None
@@ -741,4 +930,5 @@ class AppKitDocking:
         if marker.cue != cue:
             marker.cue, marker.painted = cue, None
         marker.feedback = feedback
+        marker.show_badge(feedback)
         marker.setNeedsDisplay_(True)

@@ -186,8 +186,42 @@ try:
     ids = [open_tab("Project " + str(i)) for i in range(12)]
     drain()
     strip, = strips(main)
+    assert not any(isinstance(v, NSPopUpButton) for v in descendants(main.contentView()))
     mask, monitor = native.addLocalMonitorForEventsMatchingMask_handler_.call_args.args
     assert mask & NSEventMaskScrollWheel
+    from AppKit import NSEventTypeKeyDown
+    def arrow(code, flags=0):
+        return monitor(SimpleNamespace(type=lambda: NSEventTypeKeyDown, window=lambda: main,
+            keyCode=lambda: code, modifierFlags=lambda: flags, charactersIgnoringModifiers=lambda: ""))
+
+    assert main.makeFirstResponder_(strip)
+    assert arrow(124) is None
+    drain()
+    assert workbench.presentation.active == ids[0]
+    assert arrow(123) is None
+    drain()
+    assert workbench.presentation.active == ids[-1]
+    main.makeFirstResponder_(None)
+    assert arrow(123) is not None
+    from AppKit import NSEventModifierFlagControl, NSEventModifierFlagShift, NSTextField
+    editor = NSTextField.alloc().initWithFrame_(((0, 0), (120, 25)))
+    visible_buttons(main)["Project 11 0"].superview().addSubview_(editor)
+    assert main.makeFirstResponder_(editor)
+    assert arrow(123) is not None
+    assert arrow(48, NSEventModifierFlagControl) is None
+    drain()
+    assert workbench.presentation.active == ids[0]
+    assert arrow(48, NSEventModifierFlagControl | NSEventModifierFlagShift) is None
+    drain()
+    assert workbench.presentation.active == ids[-1]
+    editor.removeFromSuperview()
+    main.makeFirstResponder_(None)
+    assert arrow(48, NSEventModifierFlagControl) is None
+    drain()
+    assert workbench.presentation.active == ids[0]
+    assert arrow(48, NSEventModifierFlagControl | NSEventModifierFlagShift) is None
+    drain()
+    assert workbench.presentation.active == ids[-1]
 
     def scroll(view, dx, dy, precise=False, momentum=0):
         w, h = view.bounds().size
@@ -226,7 +260,7 @@ finally:
 ''',
     "crowded": '''
 events = []
-workbench = Workbench(("left",), bind)
+workbench = Workbench(("left",), bind, show_tab_chooser=True)
 root = mount_root(namespace["app"], workbench)
 try:
     root.show()
@@ -671,7 +705,7 @@ class DropChildView(NSView):
         self.presses += 1
 
 events = []
-workbench = Workbench(("left", "right"), bind, allow_detach=True, responsive=(
+workbench = Workbench(("left", "right"), bind, allow_detach=True, show_tab_chooser=True, responsive=(
     LayoutVariant("wide", PaneGroup(("left", "right")), "right", min_width=560),
     LayoutVariant("narrow", "single", "single"),
 ))
@@ -775,7 +809,18 @@ try:
     assert marker.feedback.active.edge is None and "Join" in marker.feedback.active.text
     assert {"above", "below"} <= {zone.edge for zone in marker.feedback.zones}
     assert marker.painted is not None and marker.painted.incoming is not None
+    outside = (main.frame().size.width + 70, 150)
+    send(NSEventTypeLeftMouseDragged, outside)
+    drain()
+    badge = marker.badge
+    assert badge.isVisible() and badge.ignoresMouseEvents() and not badge.isKeyWindow()
+    pointer = main.convertPointToScreen_(outside)
+    frame = badge.frame()
+    assert min(abs(frame.origin.x - pointer.x), abs(frame.origin.x + frame.size.width - pointer.x)) <= 16
+    assert abs(frame.origin.y + frame.size.height / 2 - pointer.y) <= 32
+    assert not marker.feedback.zones
     NSApplication.sharedApplication().sendEvent_(escape)
+    assert not badge.isVisible()
     assert marker.feedback is None and workbench.snapshot is before
 
     # A new press revokes the previously posted drop without clearing the new cue.
