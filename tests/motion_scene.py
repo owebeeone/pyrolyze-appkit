@@ -145,9 +145,16 @@ def run():
                 point = front.convertPoint_toView_((front.bounds().size.width / 2, 12), view)
                 assert view.hitTest_(point) == front
                 a.performClick_(None)
-                wait_for_frame(lambda: not motion.tracks.moves and x() == end)
+                wait_for_frame(lambda: not motion.tracks.moves and controls.get('clicked') == 'A')
                 assert not motion.tracks.moves
-                assert controls['clicked'] == 'A' and x() == end
+                assert controls['clicked'] == 'A'
+                if grid:
+                    # NSGridView can refine column widths after the first frame.
+                    # Verify native placement against its final layout pass.
+                    assert view.cellAtColumnIndex_rowIndex_(2, 0).contentView() == a
+                    assert x() > controls['B'].frame().origin.x
+                    end = motion.tracks.values[a][0]
+                assert x() == end, (x(), end)
                 controls['change'](('ABC', '#ffffff'))
                 pump(.04)
                 controls['change'](('DCA', '#ffffff'))
