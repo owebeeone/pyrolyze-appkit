@@ -68,7 +68,7 @@ def check_scope():
         assert a in state.tracks.moves
         end = state.tracks.moves[a][1]
         controls['change'](('CBA', Mode.INSTANT))
-        pump(.045)
+        wait_for_frame(lambda: not state.tracks.moves and not button.pulse)
         assert not state.tracks.moves and not button.pulse
         assert (*a.frame().origin, *a.frame().size) == end
         controls['change'](('CBA', Mode.NORMAL))
@@ -76,10 +76,10 @@ def check_scope():
         view.window().setContentSize_((680, 380))
         wait_for_frame(lambda: state.tracks.moves)
         assert state.tracks.moves
-        pump(.52)
+        wait_for_frame(lambda: not state.tracks.moves)
         assert not state.tracks.moves and a is controls['A']
         controls['change'](('ABC', Mode.NORMAL))
-        pump(.05)
+        wait_for_frame(lambda: state.timer)
         assert state.timer
     finally:
         root.close()
@@ -108,7 +108,7 @@ def check_late():
         wait_for_frame(lambda: owner.tracks.moves)
         assert owner.tracks.moves
         controls['change'](('ABC', MISSING))
-        pump(.05)
+        wait_for_frame(lambda: owner.layout is None)
         assert owner.layout is None and not owner.tracks.moves
     finally:
         root.close()
@@ -145,13 +145,13 @@ def run():
                 point = front.convertPoint_toView_((front.bounds().size.width / 2, 12), view)
                 assert view.hitTest_(point) == front
                 a.performClick_(None)
-                pump(.3)
+                wait_for_frame(lambda: not motion.tracks.moves and x() == end)
                 assert not motion.tracks.moves
                 assert controls['clicked'] == 'A' and x() == end
                 controls['change'](('ABC', '#ffffff'))
                 pump(.04)
                 controls['change'](('DCA', '#ffffff'))
-                pump(.32)
+                wait_for_frame(lambda: "D" in controls and not motion.tracks.moves and (x() > start if grid else x() == end))
                 assert a is controls['A'] and (x() > start if grid else x() == end)
                 controls['change'](('AD', '#ffffff'))
                 wait_for_frame(lambda: controls['C'].window() is None and (not mode.spatial or a in motion.tracks.moves))
