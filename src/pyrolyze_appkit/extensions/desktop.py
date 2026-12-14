@@ -8,6 +8,7 @@ from time import monotonic
 
 import AppKit as A
 import Quartz  # noqa: F401 - registers CGColorRef conversions for CALayer
+from pyrolyze.api import use_grip
 from pyrolyze.api import (
     advertise_mount,
     keyed,
@@ -150,7 +151,8 @@ def DockedTabs(board, state):
 
 @pyrolyze
 def _FloatingPage(board, child):
-    with Window(child.tab.title, on_close_requested=partial(board.request_window_close, child)):
+    state = use_grip(board._presentation_ref())
+    with Window(state.current_tab(child).title, on_close_requested=partial(board.request_window_close, child)):
         with AK.column(spacing=0, motion=Motion.OFF):
             AK.view(on_mount=partial(board.host.attach_caption, child), on_unmount=board.host.detach_caption)
             with mount(AK.mounts.views(stretch=1)):

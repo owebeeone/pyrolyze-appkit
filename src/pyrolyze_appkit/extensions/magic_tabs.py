@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from weakref import ref
 
 from pyrolyze.motion import Motion
+from pyrolyze.api import use_grip
 from pyrolyze.api import advertise_mount, keyed, mount, mount_key, pyrolyze, slotted, use_effect, use_memo
 from pyrolyze.magic_tabs import Arrangement, Floating, Region, Rejected, Tab, TabId, Workbench
 from pyrolyze.runtime import SlotRuntimeContext
@@ -242,7 +243,8 @@ def FloatingTab(workbench: Workbench, host: Floating) -> None:
     Key the outlet loop by the Floating object so a delayed native close
     request belongs to the proper window. The content keeps its logical tab ID.
     """
-    tab = host.tab
+    state = use_grip(workbench._presentation_ref())
+    tab = state.current_tab(host)
     with Window(tab.title, on_close_requested=partial(_request_close, workbench, host)):
         with _TabContents(workbench, tab, True):
             advertise_mount(tab.mount_name, target=mount_key(tab.mount_name), expose=True)
