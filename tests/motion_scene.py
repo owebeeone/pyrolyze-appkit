@@ -1,4 +1,6 @@
 #@pyrolyze
+from time import monotonic
+
 import AppKit as A
 from pyrolyze.api import app_context_override, keyed, MISSING, pyrolyze, use_state
 from pyrolyze.motion import MOTION_POLICY, Curve, Motion, MotionPolicy, LayoutMotion, ButtonMotion, BackgroundMotion, Mode
@@ -29,6 +31,13 @@ def pump(seconds):
     A.NSRunLoop.currentRunLoop().runUntilDate_(A.NSDate.dateWithTimeIntervalSinceNow_(seconds))
 
 
+def wait_for_frame(ready):
+    # AppKit may defer the first timer delivery on a background CI desktop.
+    deadline = monotonic() + 2
+    while not ready() and monotonic() < deadline:
+        pump(.005)
+
+
 @pyrolyze
 def scoped(controls):
     state, change = use_state(('ABC', Mode.NORMAL))
@@ -54,7 +63,7 @@ def check_scope():
         assert button.feedback.amount == .32
         button.highlight(0.)
         controls['change'](('CBA', Mode.NORMAL))
-        pump(.055)
+        wait_for_frame(lambda: button.feedback.amount < .32 and a in state.tracks.moves)
         assert 0. < button.feedback.amount < .32
         assert a in state.tracks.moves
         end = state.tracks.moves[a][1]
@@ -65,7 +74,7 @@ def check_scope():
         controls['change'](('CBA', Mode.NORMAL))
         pump(.035)
         view.window().setContentSize_((680, 380))
-        pump(.055)
+        wait_for_frame(lambda: state.tracks.moves)
         assert state.tracks.moves
         pump(.52)
         assert not state.tracks.moves and a is controls['A']
@@ -95,8 +104,8 @@ def check_late():
         controls['change'](('ABC', Motion.DEFAULT))
         pump(.1)
         controls['change'](('CBA', Motion.DEFAULT))
-        pump(.055)
         owner = root.host.engine.motions[id(root.view)]
+        wait_for_frame(lambda: owner.tracks.moves)
         assert owner.tracks.moves
         controls['change'](('ABC', MISSING))
         pump(.05)
@@ -122,8 +131,8 @@ def run():
                 start, end = x(), controls['C'].frame().origin.x
                 held = view.window().makeFirstResponder_(a) and view.window().firstResponder() == a
                 controls['change'](('CBA', '#ffffff'))
-                pump(.055)
                 motion = root.host.engine.motions[id(view)]
+                wait_for_frame(lambda: x() > start and motion.rgba[0] > 0)
                 mid = x()
                 if held:
                     assert view.window().firstResponder() == a
@@ -145,7 +154,7 @@ def run():
                 pump(.32)
                 assert a is controls['A'] and (x() > start if grid else x() == end)
                 controls['change'](('AD', '#ffffff'))
-                pump(.045)
+                wait_for_frame(lambda: controls['C'].window() is None and (not mode.spatial or a in motion.tracks.moves))
                 assert controls['C'].window() is None
                 if mode.spatial:
                     assert a in motion.tracks.moves
