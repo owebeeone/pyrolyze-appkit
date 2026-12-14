@@ -134,7 +134,7 @@ from pyrolyze.motion import LayoutMotion, MOTION_POLICY, MotionPolicy
 from pyrolyze_appkit.extensions._tab_strip import segment_frames
 events = []
 workbench = Workbench(("left",), bind)
-policy = MotionPolicy(layout=LayoutMotion(duration_ms=400))
+policy = MotionPolicy(layout=LayoutMotion(duration_ms=400), follow_system=False)
 root = mount_root(namespace["app"], workbench, configure_store=lambda s: s.provide(MOTION_POLICY, policy))
 try:
     root.show()

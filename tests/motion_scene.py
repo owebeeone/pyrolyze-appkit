@@ -33,9 +33,9 @@ def pump(seconds):
 def scoped(controls):
     state, change = use_state(('ABC', Mode.NORMAL))
     controls.update(change=change)
-    with app_context_override[MOTION_POLICY](MotionPolicy(mode=state[1])):
+    with app_context_override[MOTION_POLICY](MotionPolicy(mode=state[1], follow_system=False)):
         with app_context_override[MOTION_POLICY](MotionPolicy(layout=LayoutMotion(Curve.SPRING, 480),
-                                                              button=ButtonMotion(240))):
+                                                              button=ButtonMotion(240), follow_system=False)):
             with UI.column():
                 items(state[0], controls)
 
@@ -87,7 +87,8 @@ def late(controls):
 
 def check_late():
     controls = {}
-    root = mount_root(late, controls)
+    policy = MotionPolicy(follow_system=False)
+    root = mount_root(late, controls, configure_store=lambda s: s.provide(MOTION_POLICY, policy))
     try:
         root.show()
         pump(.1)
@@ -110,7 +111,7 @@ def run():
     for grid in (False, True):
         for mode in (Mode.NORMAL, Mode.REDUCED, Mode.INSTANT):
             controls = {}
-            policy = MotionPolicy(mode, LayoutMotion(duration_ms=240), ButtonMotion(), BackgroundMotion(240))
+            policy = MotionPolicy(mode, LayoutMotion(duration_ms=240), ButtonMotion(), BackgroundMotion(240), follow_system=False)
             root = mount_root(scene, grid, controls, configure_store=lambda s: s.provide(MOTION_POLICY, policy))
             try:
                 root.show()
