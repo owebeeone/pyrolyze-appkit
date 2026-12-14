@@ -7,7 +7,7 @@ import AppKit as A
 import objc
 from PyObjCTools import AppHelper
 from pyrolyze.api import MISSING
-from pyrolyze.motion import BackgroundMotion, ButtonMotion, LayoutMotion, Mode, Motion, _Binding
+from pyrolyze.motion import BackgroundMotion, ButtonMotion, LayoutMotion, Motion, _Binding
 
 from .native_kinds import parse_color
 
@@ -187,7 +187,7 @@ class Presentation:
             return
         policy = self.binding.policy(self.baseline)
         reduced = self.workspace.accessibilityDisplayShouldReduceMotion()
-        self.mode = policy.mode.restrict(Mode.REDUCED) if reduced else policy.mode
+        self.mode = policy.effective_mode(reduced)
 
         def resolve(family):
             local = self.binding.local
