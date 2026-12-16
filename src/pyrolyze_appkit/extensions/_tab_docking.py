@@ -242,6 +242,8 @@ class AppKitDocking:
     def __init__(self, workbench: Workbench, boundary: MainThreadBoundary) -> None:
         self.workbench = workbench
         self._tab_colors: dict[str, str] | None = None
+        self._scale = 1.0
+        self._tab_font = None
         self._splitters = Splitters(workbench)
         self._handles: list[_MagicTabsSplitter] = []
         self.boundary = boundary
@@ -268,6 +270,42 @@ class AppKitDocking:
         self._closing = False
         self._pending_release: object | None = None
         self._dragging = False
+
+    def set_tab_scale(self, zoom: float, font_scale: float) -> None:
+        self._scale = max(0.7, zoom * font_scale)
+        self._tab_font = NSFont.systemFontOfSize_(max(7, 13 * zoom * font_scale))
+        for region in self._strips:
+            self._scale_strip(region)
+        for _, button, target in self._choosers.values():
+            self._scale_chooser(button, target)
+        self._schedule()
+
+    def _segment_width(self, strip, index):
+        title = NSString.stringWithString_(strip.labelForSegment_(index) or "")
+        font = self._tab_font or NSFont.systemFontOfSize_(13)
+        inset = 48 if self.workbench.closable_tabs else 28
+        return round(title.sizeWithAttributes_({NSFontAttributeName: font}).width + inset * self._scale)
+
+    def _scale_strip(self, region):
+        strip = self._strips[region][0]
+        face = self._faces[region]
+        face.scale = self._scale
+        strip.setFont_(self._tab_font)
+        if not hasattr(face, "strip_height"):
+            face.strip_height = strip.heightAnchor().constraintEqualToConstant_(24)
+            face.strip_height.setActive_(True)
+        face.strip_height.setConstant_(round(24 * self._scale))
+        self._strip_widths[region] = 8 + sum(
+            self._segment_width(strip, i) + 3 for i in range(strip.segmentCount())
+        )
+        strip.invalidateIntrinsicContentSize()
+        face.setNeedsDisplay_(True)
+
+    def _scale_chooser(self, button, target):
+        if self._tab_font is not None:
+            button.setFont_(self._tab_font)
+            button.menu().setFont_(self._tab_font)
+        target.chooser_height.setConstant_(round(24 * self._scale))
 
     def set_tab_colors(self, colors: dict[str, str]) -> None:
         """Apply a palette to current and future tab strips on this workbench."""
@@ -367,6 +405,8 @@ class AppKitDocking:
         self._strips[region] = strip, tabs, activate
         self._faces[region] = mount_face(strip, tabs, self._tracks.setdefault(region, Tracks()))
         self._faces[region].closable = self.workbench.closable_tabs
+        if self._tab_font is not None:
+            self._scale_strip(region)
         if self._tab_colors is not None:
             set_strip_colors(self._faces[region], self._tab_colors)
         self._schedule()
@@ -387,7 +427,10 @@ class AppKitDocking:
             self._remember_focus(region, strip)
             del self._strips[region]
             del self._strip_widths[region]
-            self._faces.pop(region).removeFromSuperview()
+            face = self._faces.pop(region)
+            if hasattr(face, "strip_height"):
+                face.strip_height.setActive_(False)
+            face.removeFromSuperview()
 
     def page_mounted(self, region: str, tab_id: TabId, page: NSView) -> None:
         self._pages.setdefault(region, {})[tab_id] = page
@@ -411,6 +454,9 @@ class AppKitDocking:
         button.setAction_("choose:")
         button.menu().setDelegate_(target)
         self._choosers[region] = view, button, target
+        target.chooser_height = view.heightAnchor().constraintEqualToConstant_(24)
+        target.chooser_height.setActive_(True)
+        self._scale_chooser(button, target)
         view.addSubview_(button)
         current = self._region(region)
         if current is not None:
@@ -419,7 +465,8 @@ class AppKitDocking:
     def chooser_unmounted(self, region: str, view: NSView) -> None:
         record = self._choosers.get(region)
         if record is not None and record[0] is view:
-            _, button, _ = self._choosers.pop(region)
+            _, button, target = self._choosers.pop(region)
+            target.chooser_height.setActive_(False)
             button.menu().setDelegate_(None)
             button.setTarget_(None)
             button.setAction_(None)
@@ -507,9 +554,8 @@ class AppKitDocking:
                         # Reserve the native bezel and inter-segment separators.
                         share = max(1, (w - 8) // count - 3) if crowded else 0
                         for segment in range(count):
-                            if self.workbench.closable_tabs and not crowded:
-                                label = NSString.stringWithString_(strip.labelForSegment_(segment) or "")
-                                share = round(label.sizeWithAttributes_({NSFontAttributeName: NSFont.systemFontOfSize_(13)}).width) + 48
+                            if not crowded and (self.workbench.closable_tabs or self._tab_font is not None):
+                                share = self._segment_width(strip, segment)
                             if strip.widthForSegment_(segment) != share:
                                 strip.setWidth_forSegment_(share, segment)
                 pane.setFrame_(_ns_rect((x, y if root.isFlipped() else native_height - y - h, w, h)))
@@ -786,7 +832,7 @@ class AppKitDocking:
                     if contains(slot.bounds, point) and strip.isEnabledForSegment_(index):
                         for active in self._faces.values():
                             active.paused = True
-                        self._closing = self.workbench.closable_tabs and on_close(slot.bounds, point)
+                        self._closing = self.workbench.closable_tabs and on_close(slot.bounds, point, self._scale)
                         self._press = DockDrag(self.workbench, region, slot.tab_id), strip, point, AppKitDocking._latest_press
                         root.window().makeFirstResponder_(strip)
                         return True
@@ -813,7 +859,7 @@ class AppKitDocking:
                 matched = (pane is not None and front is not None
                            and (front is strip or front.isDescendantOf_(strip))
                            and self.workbench.presentation is drag.arrangement
-                           and any(slot.tab_id == drag.tab_id and on_close(slot.bounds, point)
+                           and any(slot.tab_id == drag.tab_id and on_close(slot.bounds, point, self._scale)
                                    for slot in self._measure(drag.source, pane).tabs))
                 self.cancel()
                 if matched:

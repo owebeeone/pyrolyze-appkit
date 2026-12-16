@@ -195,7 +195,7 @@ def _Pane(workbench: Workbench, region: Region, boundary: MainThreadBoundary, do
                     on_unmount=selection.unmount,
                 )
         if workbench.show_tab_chooser and len(region.tabs) > 1:
-            AK.view(min_height=24, max_height=24, on_mount=partial(docking.chooser_mounted, region.id),
+            AK.view(on_mount=partial(docking.chooser_mounted, region.id),
                     on_unmount=partial(docking.chooser_unmounted, region.id))
         for tab in keyed(region.tabs, key=lambda tab: tab.id):
             with mount(AK.mounts.views(stretch=1)):
