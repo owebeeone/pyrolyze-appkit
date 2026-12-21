@@ -37,6 +37,37 @@ from pyrolyze.desktop import PanelSurface
 display_name = "AppKit"
 
 
+def focus_tab(docking, tab_id, region, caption):
+    """Bring the existing window forward and retain its current editor."""
+    if caption is not None:
+        window = caption.window()
+        page = window.contentView()
+    else:
+        page = docking._pages.get(region, {}).get(tab_id)
+        if page is None or page.isHiddenOrHasHiddenAncestor() or not page.window():
+            return False
+        window = page.window()
+    if window.isMiniaturized():
+        window.deminiaturize_(None)
+    window.makeKeyAndOrderFront_(None)
+    current = window.firstResponder()
+    if isinstance(current, A.NSTextView) and current.isFieldEditor():
+        current = current.delegate()
+    if (isinstance(current, A.NSView) and current.isDescendantOf_(page)
+            and (caption is None or not current.isDescendantOf_(caption.widget))):
+        return True
+
+    def focus_content(view):
+        if view.isHidden() or (caption is not None and view == caption.widget):
+            return False
+        if view.acceptsFirstResponder() and window.makeFirstResponder_(view):
+            return True
+        return any(focus_content(child) for child in view.subviews())
+
+    focus_content(page)
+    return True
+
+
 def reduced_motion() -> bool:
     return bool(A.NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion())
 
