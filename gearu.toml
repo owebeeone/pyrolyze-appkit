@@ -15,4 +15,4 @@ checks = [
     ["uv", "build", "--out-dir", "dist"],
     ["uv", "run", "--no-project", "--python", "3.12", "--with", ".", "python", "-I", "-c", "import pyrolyze_appkit"],
 ]
-github_notes = "pyrolyze-appkit {tag} adds the Gryth desktop provider, interactive motion and reactive Magic Tabs titles with PyRolyze 0.1.5."
+github_notes = "PyRolyze AppKit {tag} restores focus to activated tabs and scales tab labels and hit targets with desktop appearance settings."
