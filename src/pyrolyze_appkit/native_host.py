@@ -25,7 +25,9 @@ from pyrolyze.backends.mounts import mount_values_for
 from pyrolyze.runtime import AppContextStore, DirectRenderContext, RenderContext, dirtyof, is_direct_mode
 
 try:
-    from pyrolyze.backends.windows import WINDOW_KIND, WINDOW_ROOT_KIND, WindowSet, make_window_specs
+    from pyrolyze.backends.windows import (
+        WINDOW_ICON_KIND, WINDOW_KIND, WINDOW_ROOT_KIND, WindowIconImages, WindowSet, make_window_specs,
+    )
 except ModuleNotFoundError as error:
     # The original view-root API also supports Pyrolyze versions before WindowRoot.
     if error.name != 'pyrolyze.backends.windows':
@@ -133,6 +135,8 @@ class _AppKitEngine(MountableEngine):
             native = WindowSet()
         elif WindowSet is not None and spec.kind == WINDOW_KIND:
             native = ManagedAppKitWindow(self.boundary, self._close_dispatcher)
+        elif WindowSet is not None and spec.kind == WINDOW_ICON_KIND:
+            return WindowIconImages(props['images'])
         elif spec.kind == 'grid' or (spec.kind in ('row', 'column') and hasattr(AppKit.NSStackView, 'layout')):
             from .motion import PyrolyzeGrid, PyrolyzeStack
             cls = PyrolyzeGrid if spec.kind == 'grid' else PyrolyzeStack
@@ -527,6 +531,8 @@ class _AppKitEngine(MountableEngine):
         state = self.motions.pop(id(native), None)
         if state is not None:
             state.close()
+        if WindowSet is not None and isinstance(native, WindowIconImages):
+            return
         if isinstance(native, ManagedAppKitWindow):
             native.dispose()
             self.objects.pop(id(native), None)

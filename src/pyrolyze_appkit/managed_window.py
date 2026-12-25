@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 import weakref
 
 import AppKit
 from Foundation import NSObject
 
 from ._contracts import MainThreadBoundary
+
+if TYPE_CHECKING:
+    from pyrolyze.backends.windows import WindowIconImages
 
 
 def create_window(content_rect: tuple, title: str) -> AppKit.NSWindow:
@@ -24,6 +27,17 @@ def create_window(content_rect: tuple, title: str) -> AppKit.NSWindow:
     window.setReleasedWhenClosed_(False)
     window.setTitle_(title)
     return window
+
+
+def _load_icon(images: Sequence[str]) -> AppKit.NSImage:
+    loaded = []
+    for path in images:
+        image = AppKit.NSImage.alloc().initWithContentsOfFile_(path)
+        if image is None:
+            raise ValueError(f"window icon is not a readable image: {path}")
+        loaded.append(image)
+    # The Dock scales one large picture better than several small ones.
+    return max(loaded, key=lambda image: image.size().width)
 
 
 def _post_close_request(callback: Callable[[], None]) -> None:
@@ -65,6 +79,8 @@ class ManagedAppKitWindow:
         self._children: tuple[ManagedAppKitWindow, ...] = ()
         self._presented = False
         self._center_on_show = False
+        self._icon_node: WindowIconImages | None = None
+        self._has_icon = False
         self._delegate = _PyrolyzeManagedWindowDelegate.alloc().init()
         self._delegate.owner = weakref.ref(self)
         self.window.setDelegate_(self._delegate)
@@ -134,6 +150,19 @@ class ManagedAppKitWindow:
         if self.window.contentView() is view:
             self.sync_content(())
 
+    def sync_icon(self, icons: Sequence[WindowIconImages]) -> None:
+        """Show the icon in the Dock. macOS windows have no icon of their own."""
+        self._icon_node = icons[0] if icons else None
+        image = _load_icon(icons[0].images) if icons else None
+        if image is not None or self._has_icon:
+            # None restores the icon of the application bundle.
+            AppKit.NSApplication.sharedApplication().setApplicationIconImage_(image)
+        self._has_icon = image is not None
+
+    def detach_icon(self, icon: WindowIconImages) -> None:
+        if self._icon_node is icon:
+            self.sync_icon(())
+
     def sync_windows(self, windows: Sequence[ManagedAppKitWindow]) -> None:
         previous = self._children
         self._children = tuple(windows)
@@ -163,6 +192,7 @@ class ManagedAppKitWindow:
 
     def dispose(self) -> None:
         self.on_close_requested = None
+        self.sync_icon(())
         self.sync_windows(())
         parent = self.window.parentWindow()
         if parent is not None:
