@@ -75,8 +75,7 @@ Build artifacts with `uv build`. Tests use `python -m pytest -q` in an environme
 with pytest installed. The source-layout pytest configuration enables local
 package imports without importing native frameworks.
 
-This branch needs a Pyrolyze build with the motion API. Older 0.1.4
-builds without that module are incompatible.
+Requires Pyrolyze 0.1.7 or later (below 0.2), which adds the window icon mount.
 
 See the [developer documentation] for the native backend design and the
 [split candidate evidence] for the original packaging checks.
