@@ -1,7 +1,7 @@
 # fmt: off
 #@pyrolyze
 # fmt: on
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from io import BytesIO
 from time import monotonic
@@ -29,6 +29,7 @@ from pyrolyze_appkit.native_host import mount_root as mount_root
 
 from ._desktop_native import (
     PyrolyzeDesktopAction,
+    PyrolyzeDesktopSlider,
     PyrolyzeDesktopBody,
     PyrolyzeDesktopGrip,
 )
@@ -324,9 +325,25 @@ class Caption(_Header):
         self.layout_header()
 
 
+def popup_choices(button):
+    target = button.target()
+    menu = A.NSMenu.alloc().init()
+    for choice in target.surface.items[target.key].menu_actions:
+        entry = menu.addItemWithTitle_action_keyEquivalent_(choice.label, "choose:", "")
+        entry.setTarget_(target)
+        entry.setRepresentedObject_(choice.object_name)
+        entry.setState_(int(choice.checked))
+    menu.popUpMenuPositioningItem_atLocation_inView_(None, (0, button.bounds().size.height), button)
+
+
 class Surface(_Header, PanelSurface):
+    supports_slider = True
+
     def __init__(self, w, m):
         super().__init__(w, m)
+        self.accessories = {}
+        self._keys = {}
+        self._unmount = {}
         self.targets = {}
         self.scroll = s = A.NSScrollView.alloc().initWithFrame_(w.bounds())
         s.setAutoresizingMask_(A.NSViewWidthSizable | A.NSViewHeightSizable)
@@ -379,13 +396,88 @@ class Surface(_Header, PanelSurface):
 
     def put(self, item, box, size):
         key = item.id
+        created = key not in self.controls
+        closing = getattr(item, "close_action", None)
+        x, y, w, h = box
+        if closing or getattr(item, "copy_text", ""):
+            pad = min(48, max(1, w // 3))
+            box = x, y, max(1, w - pad), h
+            label = getattr(item, "close_label", "Close") if closing else getattr(item, "copy_label", "Copy")
+        else:
+            self._remove_accessory(key)
+            label = None
+        self._put(item, box, size)
+        c = self.controls[key]
+        self._keys[c] = key
+        c.setToolTip_(getattr(item, "tooltip", "") or None)
+        c.setAccessibilityLabel_(getattr(item, "accessible_name", "") or self.accessible(item))
+        if label is not None:
+            if key not in self.accessories:
+                btn = A.NSButton.buttonWithTitle_target_action_("", self.targets[key], "accessory:")
+                self.accessories[key] = btn
+                self.body.addSubview_(btn)
+            btn = self.accessories[key]
+            btn.setFrame_(((x + w - pad, y), (pad, h)))
+            btn.setTitle_("×" if closing else "Copy")
+            btn.setToolTip_(label)
+            btn.setAccessibilityLabel_(label)
+            btn.setEnabled_(item.enabled)
+        if created:
+            if unmount := getattr(item, "on_unmount", None):
+                self._unmount[c] = unmount
+            if mount := getattr(item, "on_mount", None):
+                mount(c)
+
+    def _remove_accessory(self, key):
+        button = self.accessories.pop(key, None)
+        if button is not None:
+            button.removeFromSuperview()
+
+    def _detach(self, c):
+        self._remove_accessory(self._keys.pop(c))
+        if unmount := self._unmount.pop(c, None):
+            unmount(c)
+
+    def choose(self, key, name):
+        item = self.items.get(key)
+        if item and item.enabled and id(self.widget) in self.shell.views:
+            for choice in getattr(item, "menu_actions", ()):
+                if choice.object_name == name:
+                    self.mount.invoke(replace(item, action=choice.action))
+                    return
+
+    def accessory(self, key):
+        # Resolve at click time so a refresh never leaves stale callbacks.
+        item = self.items.get(key)
+        if not item or not item.enabled or id(self.widget) not in self.shell.views:
+            return
+        if action := getattr(item, "close_action", None):
+            self.mount.invoke(replace(item, action=action))
+        elif text := getattr(item, "copy_text", ""):
+            board = A.NSPasteboard.generalPasteboard()
+            board.clearContents()
+            board.setString_forType_(text, A.NSPasteboardTypeString)
+
+    def _put(self, item, box, size):
+        key = item.id
         x, y, w, h = box
         if key not in self.controls:
             action = PyrolyzeDesktopAction.alloc().init()
             self.targets[key] = action
             action.surface = self
             action.key = key
-            if item.kind == "input":
+            if item.kind == "slider":
+                c = PyrolyzeDesktopSlider.alloc().init()
+                c.setTarget_(action)
+                c.setAction_("slide:")
+                c.setContinuous_(True)
+                c.steps = []
+                for sign, delta in (("−", -1), ("+", 1)):
+                    button = A.NSButton.buttonWithTitle_target_action_(sign, action, "step:")
+                    button.setTag_(delta)
+                    self.body.addSubview_(button)
+                    c.steps.append(button)
+            elif item.kind == "input":
                 c = A.NSTextField.alloc().init()
                 c.setDelegate_(action)
             elif item.kind in ("hint", "label", "heading", "number"):
@@ -405,6 +497,19 @@ class Surface(_Header, PanelSurface):
         c.setFrame_(((x, y), (w, h)))
         c.setEnabled_(item.enabled)
         c.setAccessibilityLabel_(self.accessible(item))
+        if item.kind == "slider":
+            end = round((item.maximum - item.minimum) / item.step)
+            tick = round((item.value - item.minimum) / item.step)
+            c.setMaxValue_(end)
+            c.setIntegerValue_(tick)
+            pad = min(32, w // 3)
+            c.setFrame_(((x + pad, y), (max(1, w - 2 * pad), h)))
+            for button in c.steps:
+                less = button.tag() < 0
+                button.setFrame_(((x if less else x + w - pad, y), (pad, h)))
+                button.setEnabled_(item.enabled and (tick > 0 if less else tick < end))
+                button.setAccessibilityLabel_(("Decrease " if less else "Increase ") + item.label)
+            return
         c.setFont_(
             A.NSFont.boldSystemFontOfSize_(size)
             if item.kind == "heading"
@@ -451,12 +556,18 @@ class Surface(_Header, PanelSurface):
         self.body.setFrameSize_((max(1, self.width() + 15), height))
 
     def remove(self, c):
+        self._detach(c)
+        if isinstance(c, PyrolyzeDesktopSlider):
+            for button in c.steps:
+                button.removeFromSuperview()
         c.removeFromSuperview()
         for key in tuple(self.targets):
             if key not in self.items:
                 self.targets.pop(key)
 
     def close(self):
+        for control in tuple(self._keys):
+            self._detach(control)
         if self.float_header is not None:
             self.remove_header()
         self.shell.backdrop.detach(self.widget)
@@ -537,6 +648,10 @@ def run(root, host, seconds):
     finally:
         timer.invalidate()
         A.NSEvent.removeMonitor_(monitor)
+
+
+def window_screens():
+    return A.NSScreen.screens()
 
 
 def window_size(window):

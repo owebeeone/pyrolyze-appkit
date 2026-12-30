@@ -31,7 +31,30 @@ class PyrolyzeDesktopGrip(A.NSView):
             )
 
 
+class PyrolyzeDesktopSlider(A.NSSlider):
+    def scrollWheel_(self, event):
+        self.nextResponder().scrollWheel_(event)
+
+
 class PyrolyzeDesktopAction(A.NSObject):
+    def accessory_(self, sender):
+        self.surface.accessory(self.key)
+
+    def choose_(self, sender):
+        self.surface.choose(self.key, sender.representedObject())
+
+    def slide_(self, sender):
+        item = self.surface.items.get(self.key)
+        if item:
+            tick = round(sender.doubleValue())
+            sender.setIntegerValue_(tick)
+            self.surface.invoke(self.key, item.minimum + tick * item.step)
+
+    def step_(self, sender):
+        slider = self.surface.controls[self.key]
+        slider.setIntegerValue_(slider.integerValue() + sender.tag())
+        self.slide_(slider)
+
     def fire_(self, sender):
         self.surface.invoke(self.key)
 
