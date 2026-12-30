@@ -16,5 +16,5 @@ checks = [
     ["uv", "run", "--no-project", "--python", "3.12", "--with", ".", "python", "-I", "-c", "import pyrolyze_appkit"],
 ]
 github_notes = """
-PyRolyze AppKit {tag} shows a window icon as the Dock icon and accepts native window mounts. It requires PyRolyze 0.1.7. Desktop panels now support native sliders, check menus, copy and close actions, and control lifecycle callbacks.
+PyRolyze AppKit {tag} shows a window icon as the Dock icon and accepts native window mounts. It requires PyRolyze 0.1.7. Desktop panels now support native sliders, check menus, copy and close actions, and control lifecycle callbacks. The desktop extra includes an inspection canvas with pointer-centred zoom and a checkable hierarchy.
 """

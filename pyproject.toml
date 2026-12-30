@@ -20,7 +20,7 @@ dependencies = [
 appkit = "pyrolyze_appkit.extensions.desktop"
 
 [project.optional-dependencies]
-desktop = ["pyobjc-framework-Quartz; sys_platform == 'darwin'"]
+desktop = ["Pillow>=11", "pyobjc-framework-Quartz; sys_platform == 'darwin'"]
 dev = ["pytest>=7.0"]
 test = ["pytest>=7.0"]
 
